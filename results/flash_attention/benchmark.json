@@ -1,0 +1,62 @@
+{
+  "started_utc": "2026-12-09T09:56:49.972138+00:00",
+  "gpu": "NVIDIA GeForce RTX 4080",
+  "gpu_memory_bytes": 16709255168,
+  "torch": "2.6.0+cu124",
+  "triton": "3.2.0",
+  "cuda": "12.4",
+  "batch_size": 1,
+  "causal": true,
+  "seed": 0,
+  "seq_lens": [
+    128,
+    256,
+    512,
+    1024,
+    2048,
+    4096,
+    8192,
+    16384,
+    32768,
+    65536
+  ],
+  "head_dims": [
+    16,
+    32,
+    64,
+    128
+  ],
+  "dtypes": [
+    "float32",
+    "bfloat16"
+  ],
+  "warmup_ms": 25,
+  "rep_ms": 100,
+  "statistic": "median",
+  "tile": [
+    32,
+    32
+  ],
+  "pytorch_float32_matmul_precision": "highest",
+  "triton_float32_dot_precision": "default (TF32 on this GPU)",
+  "forward_requires_grad": true,
+  "backward_uses_retained_graph": true,
+  "source_sha256": {
+    "cs336_systems/benchmark_flash_attention.py": "a7426477faf178890b15f6e19733d0010ca1a74def64d50ed13fe71adff43a06",
+    "cs336_systems/flash_attention.py": "1f5948e20d9f7c488c565fd477dc19dcec4b54fc5947bce7b3ef99d4c0217085",
+    "cs336-basics/cs336_basics/model.py": "3d4120af176fecb42fef493d56ad39613ef3e07869df2117d882e60d891760ff",
+    "cs336-basics/cs336_basics/nn_utils.py": "ea01bbfa93ac7923054eb5e78534a4521826f73872be6db133fb7d27bf9bacb4",
+    "uv.lock": "e1280807904bfc8665dddde34724f553c1eef73b677d6896e5bcb20125e8aa73"
+  },
+  "finished_utc": "2026-12-09T10:00:15.185771+00:00",
+  "counts": {
+    "OK": 416,
+    "OOM": 64,
+    "ERROR": 0
+  },
+  "dynamo_stats": {
+    "calls_captured": 2240,
+    "unique_graphs": 80
+  },
+  "graph_breaks": {}
+}

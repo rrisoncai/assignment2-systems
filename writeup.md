@@ -13,9 +13,9 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 1.1.6 | [memory_profiling](#problem-memory_profiling-4-points) | 4 | 8 | ✅ done |
 | 1.2.1 | [pytorch_attention](#problem-pytorch_attention-2-points) | 2 | 9 | ✅ done |
 | 1.3   | [torch_compile](#problem-torch_compile-2-points) | 2 | 10 | ✅ done |
-| 1.3.2 | [flash_forward](#problem-flash_forward-15-points) | 15 | 19 | TODO |
-| 1.3.2 | [flash_backward](#problem-flash_backward-5-points) | 5 | 21 | TODO |
-| 1.3.2 | [flash_benchmarking](#problem-flash_benchmarking-5-points) | 5 | 21 | TODO |
+| 1.3.2 | [flash_forward](#problem-flash_forward-15-points) | 15 | 19 | ✅ done |
+| 1.3.2 | [flash_backward](#problem-flash_backward-5-points) | 5 | 21 | ✅ done |
+| 1.3.2 | [flash_benchmarking](#problem-flash_benchmarking-5-points) | 5 | 21 | ✅ local sweep; H100 pending |
 | 2.1   | [distributed_communication_single_node](#problem-distributed_communication_single_node-5-points) | 5 | 26 | TODO |
 | 2.2   | [naive_ddp](#problem-naive_ddp-5-points) | 5 | 27 | TODO |
 | 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | TODO |
@@ -386,21 +386,21 @@ Both versions OOM at seq_len = 16384.
 >
 > Deliverable: Implement `adapters.get_flashattention_autograd_function_pytorch`; pass `uv run pytest -k test_flash_forward_pass_pytorch`.
 
-**Answer:** <!-- link to implementation; test result -->
+**Answer:** [`FlashAttentionPytorch.forward`](cs336_systems/flash_attention.py) uses 32×32 query/key tiles and online softmax, saving L, Q, K, V, O. The assignment's PyTorch forward test passes.
 
 ### (b)
 > Triton kernel for the FlashAttention-2 forward pass (Algorithm 1), launch grid `(T_q, batch_size)`, wrapped in an `autograd.Function`.
 >
 > Deliverable: Implement `adapters.get_flashattention_autograd_function_triton`; pass `uv run pytest -k test_flash_forward_pass_triton`.
 
-**Answer:**
+**Answer:** [`FlashAttentionTriton.forward`](cs336_systems/flash_attention.py) launches `flash_fwd_kernel` on `(ceil(N_Q / 32), B)`. The assignment's `(B, N, D)` inputs use `H=1` and zero head strides. Both causal and noncausal GPU forward tests pass.
 
 ### (c)
 > Add an `is_causal` flag (default `False`) with in-kernel causal masking (`-1e6` on masked elements), saved as `ctx.is_causal`.
 >
 > Deliverable: An additional flag for the Triton `autograd.Function` implementing causal masking.
 
-**Answer:**
+**Answer:** Both wrappers save `ctx.is_causal`. The Triton kernel masks future keys with `-inf` (exactly zero probability), and stops before key tiles wholly beyond the query tile. The compiled PyTorch backward reapplies the same causal mask before reconstructing probabilities.
 
 ---
 
@@ -410,7 +410,9 @@ Both versions OOM at seq_len = 16384.
 >
 > Deliverable: Pass `uv run pytest -k test_flash_backward`.
 
-**Answer:**
+**Answer:** The two wrappers share `FlashAttentionPytorch.backward`, decorated with `torch.compile`. It reconstructs P from Q, K and L, computes the per-query vector `rowsum(O * dO)`, and returns dQ, dK, dV, None. Explicit casts on the P/dS matrix operands keep BF16 matmuls type-consistent; without them, the compiler failed on uneven sequence lengths even though the supplied tests passed. This backward materializes full attention matrices and is not the optional tiled Triton backward.
+
+Validation on the RTX 4080: `uv run pytest tests/test_attention.py tests/test_flash_benchmark_correctness.py -q` → **22 passed**. The six supplied tests cover PyTorch and Triton forward/backward; sixteen additional causal GPU cases compare O, L and all input gradients with float32 autograd at all four head dimensions, FP32/BF16, and lengths 128/128 and 37/53. Tolerances are `rtol=atol=1e-2` for FP32 and `2e-2` for BF16. See [test output](results/flash_attention/correctness.txt). This checks representative shapes, not every length in the performance sweep.
 
 ---
 
@@ -420,11 +422,136 @@ Both versions OOM at seq_len = 16384.
 >
 > Deliverable: A table of results (forward, backward, end-to-end latencies).
 
-| dtype | seq_len | d | Torch fwd (ms) | Flash fwd (ms) | Torch bwd (ms) | Flash bwd (ms) | Torch e2e (ms) | Flash e2e (ms) |
-|-------|--------:|--:|---------------:|---------------:|---------------:|---------------:|---------------:|---------------:|
-|  |  |  |  |  |  |  |  |  |
+**Answer:** Completed the full **80-configuration local sweep**, with **416 successful timings, 64 actual CUDA OOM outcomes, and no other errors** across 480 implementation/phase measurements. Run: 2026-12-09 17:56:49–18:00:15 Asia/Singapore. Hardware: **NVIDIA GeForce RTX 4080, 16 GB**, PyTorch 2.6.0+cu124, Triton 3.2.0, CUDA 12.4. The handout requests an H100; these are explicitly local RTX 4080 results, and an H100 rerun remains outstanding.
 
-**Answer:**
+Reproduce from the repository root:
+
+```bash
+uv run pytest tests/test_attention.py tests/test_flash_benchmark_correctness.py -q
+uv run python -m cs336_systems.benchmark_flash_attention
+```
+
+For a short check of all six timings in both dtypes:
+
+```bash
+uv run python -m cs336_systems.benchmark_flash_attention --quick --output results/flash_attention/smoke.csv
+```
+
+Implementation: [benchmark script](cs336_systems/benchmark_flash_attention.py). Evidence: [raw CSV, including OOM messages](results/flash_attention/benchmark.csv), [environment, timestamps and source SHA-256 hashes](results/flash_attention/benchmark.json), [driver/GPU information](results/flash_attention/hardware.csv), [run output](results/flash_attention/run.txt), and [22 passing correctness tests](results/flash_attention/correctness.txt).
+
+Measurement method:
+
+- All inputs and upstream gradients are generated before timing, with seed 0, batch size 1, causal masking and gradients enabled. The regular attention baseline is the existing eager `cs336_basics.model.scaled_dot_product_attention`; its causal mask is also created before timing. The Flash path uses the 32×32 Triton forward and shared compiled PyTorch backward, not a Triton backward kernel.
+- Every operation is executed and synchronized before timing to exclude initial compilation. `do_bench` reports the median with 25 ms warmup and a 100 ms repetition budget, using CUDA events and its normal L2-cache clearing. Very slow cases can have only one measured repetition. These are one-run measurements, not confidence intervals.
+- Forward includes building the autograd context. Backward-only prepares its output graph outside timing and uses `autograd.grad(..., retain_graph=True)` to repeat only backward. Buffer donation is disabled for this retained-graph measurement. Combined timing creates a fresh forward graph and calculates gradients each time; it is measured independently rather than added from the other columns. No optimizer step or accumulation into `.grad` is included.
+- The compile-cache limit is raised for the 80 shape/dtype specializations. The completed run recorded **80 compiled graphs and zero graph breaks**, without hitting the default eight-specialization fallback.
+- PyTorch float32 matmul precision is explicitly `highest`. The existing Triton FP32 `tl.dot` uses its default TF32 mode on this GPU. Thus the FP32 speedups compare the current implementations under different internal multiply precision; they are **not equal-precision IEEE-FP32 speedup claims**. BF16 is measured separately. Representative output/gradient accuracy is checked against float32 autograd at the tolerances documented above; the entire large-length sweep is not a numerical validation suite.
+- Each phase is attempted independently. `OOM` means allocation failed during that phase's setup, warmup or timing; no latency is fabricated. Cleanup runs between attempts. These are observed limits with the default CUDA allocator, including fragmentation, not universal hardware capacity bounds. CSV peak memory includes setup-resident tensors and `do_bench` scratch/cache allocations.
+
+For `N=4096, D=64`, combined FP32 time was 4.6991 ms for regular attention versus 1.1837 ms for Flash (3.97×). BF16 was 1.7531 versus 0.6769 ms (2.59×). At longer lengths, the dense compiled backward dominates Flash's total time; the forward's memory savings do not remove backward's quadratic tensors.
+
+Observed OOM boundaries were the same across the four tested head dimensions:
+
+| dtype | implementation | Forward OOM lengths | Backward OOM lengths | Combined OOM lengths |
+|---|---|---|---|---|
+| float32 | Regular PyTorch | 32768, 65536 | 32768, 65536 | 32768, 65536 |
+| float32 | Triton forward + compiled backward | None | 65536 | 32768, 65536 |
+| bfloat16 | Regular PyTorch | 65536 | 32768, 65536 | 32768, 65536 |
+| bfloat16 | Triton forward + compiled backward | None | 65536 | 65536 |
+
+In particular, FP32 Flash backward-only fits at 32768 while combined execution OOMs. The raw combined error reports substantial reserved-but-unallocated memory; different allocation lifetimes and fragmentation matter. This is why the combined column is tested rather than inferred from the separate phases.
+
+All table entries below are **milliseconds**. OOM rows are preserved.
+
+### float32
+
+| seq_len | d | Torch fwd | Flash fwd | Torch bwd | Flash bwd | Torch combined | Flash combined |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 128 | 16 | 0.0317 | 0.0082 | 0.0543 | 0.0349 | 0.0727 | 0.0399 |
+| 128 | 32 | 0.0287 | 0.0092 | 0.0522 | 0.0360 | 0.0768 | 0.0420 |
+| 128 | 64 | 0.0290 | 0.0113 | 0.0532 | 0.0358 | 0.0768 | 0.0440 |
+| 128 | 128 | 0.0287 | 0.0133 | 0.0481 | 0.0288 | 0.0696 | 0.0379 |
+| 256 | 16 | 0.0297 | 0.0102 | 0.0553 | 0.0348 | 0.0778 | 0.0420 |
+| 256 | 32 | 0.0297 | 0.0120 | 0.0539 | 0.0338 | 0.0761 | 0.0414 |
+| 256 | 64 | 0.0297 | 0.0154 | 0.0532 | 0.0328 | 0.0748 | 0.0430 |
+| 256 | 128 | 0.0328 | 0.0184 | 0.0553 | 0.0369 | 0.0806 | 0.0492 |
+| 512 | 16 | 0.0604 | 0.0143 | 0.0932 | 0.0850 | 0.1404 | 0.0964 |
+| 512 | 32 | 0.0369 | 0.0172 | 0.0676 | 0.0348 | 0.0911 | 0.0481 |
+| 512 | 64 | 0.0399 | 0.0236 | 0.0728 | 0.0407 | 0.0973 | 0.0584 |
+| 512 | 128 | 0.0447 | 0.0297 | 0.0788 | 0.0522 | 0.1106 | 0.0758 |
+| 1024 | 16 | 0.0676 | 0.0225 | 0.1233 | 0.0604 | 0.1548 | 0.0751 |
+| 1024 | 32 | 0.0696 | 0.0274 | 0.1260 | 0.0666 | 0.1588 | 0.0881 |
+| 1024 | 64 | 0.0748 | 0.0410 | 0.1398 | 0.0799 | 0.1752 | 0.1147 |
+| 1024 | 128 | 0.0818 | 0.0522 | 0.1559 | 0.1079 | 0.2065 | 0.1526 |
+| 2048 | 16 | 0.2097 | 0.0379 | 0.4598 | 0.2376 | 0.5765 | 0.2694 |
+| 2048 | 32 | 0.2116 | 0.0481 | 0.4628 | 0.2396 | 0.5827 | 0.2796 |
+| 2048 | 64 | 0.2210 | 0.0748 | 0.4757 | 0.2679 | 0.6229 | 0.3338 |
+| 2048 | 128 | 0.2374 | 0.0973 | 0.5181 | 0.3144 | 0.6973 | 0.3994 |
+| 4096 | 16 | 1.3281 | 0.0778 | 3.3857 | 1.0097 | 4.7483 | 1.0782 |
+| 4096 | 32 | 1.3332 | 0.1044 | 3.5564 | 1.0086 | 4.7964 | 1.1000 |
+| 4096 | 64 | 1.3433 | 0.1567 | 3.4314 | 1.0476 | 4.6991 | 1.1837 |
+| 4096 | 128 | 1.4049 | 0.2550 | 3.5830 | 1.2093 | 5.1220 | 1.4561 |
+| 8192 | 16 | 6.4686 | 0.1884 | 14.6330 | 4.1359 | 20.2871 | 4.1789 |
+| 8192 | 32 | 6.2208 | 0.2785 | 14.6412 | 3.9803 | 20.7312 | 4.3809 |
+| 8192 | 64 | 6.2771 | 0.4731 | 14.2908 | 4.0438 | 20.7739 | 4.4984 |
+| 8192 | 128 | 6.5178 | 0.7813 | 14.5580 | 4.6479 | 21.4837 | 5.5788 |
+| 16384 | 16 | 25.0266 | 0.6482 | 56.5330 | 16.0369 | 83.5706 | 17.1643 |
+| 16384 | 32 | 25.1604 | 0.9946 | 57.5693 | 16.2970 | 83.5389 | 17.2308 |
+| 16384 | 64 | 25.0634 | 1.4779 | 57.3860 | 16.9769 | 82.3060 | 18.7986 |
+| 16384 | 128 | 26.4120 | 2.7126 | 60.5164 | 19.4980 | 87.0758 | 22.2106 |
+| 32768 | 16 | OOM | 1.9821 | OOM | 65.7213 | OOM | OOM |
+| 32768 | 32 | OOM | 3.3411 | OOM | 66.0789 | OOM | OOM |
+| 32768 | 64 | OOM | 5.3359 | OOM | 66.4854 | OOM | OOM |
+| 32768 | 128 | OOM | 10.2922 | OOM | 74.8278 | OOM | OOM |
+| 65536 | 16 | OOM | 7.4342 | OOM | OOM | OOM | OOM |
+| 65536 | 32 | OOM | 12.8061 | OOM | OOM | OOM | OOM |
+| 65536 | 64 | OOM | 20.0694 | OOM | OOM | OOM | OOM |
+| 65536 | 128 | OOM | 39.5121 | OOM | OOM | OOM | OOM |
+
+### bfloat16
+
+| seq_len | d | Torch fwd | Flash fwd | Torch bwd | Flash bwd | Torch combined | Flash combined |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 128 | 16 | 0.0246 | 0.0082 | 0.0420 | 0.0196 | 0.0614 | 0.0246 |
+| 128 | 32 | 0.0246 | 0.0082 | 0.0422 | 0.0198 | 0.0614 | 0.0255 |
+| 128 | 64 | 0.0255 | 0.0092 | 0.0430 | 0.0205 | 0.0622 | 0.0266 |
+| 128 | 128 | 0.0258 | 0.0113 | 0.0430 | 0.0195 | 0.0635 | 0.0276 |
+| 256 | 16 | 0.0266 | 0.0092 | 0.0478 | 0.0225 | 0.0667 | 0.0287 |
+| 256 | 32 | 0.0268 | 0.0102 | 0.0471 | 0.0225 | 0.0672 | 0.0287 |
+| 256 | 64 | 0.0276 | 0.0123 | 0.0481 | 0.0236 | 0.0676 | 0.0317 |
+| 256 | 128 | 0.0276 | 0.0154 | 0.0481 | 0.0246 | 0.0686 | 0.0358 |
+| 512 | 16 | 0.0379 | 0.0113 | 0.0655 | 0.0358 | 0.0911 | 0.0430 |
+| 512 | 32 | 0.0348 | 0.0133 | 0.0614 | 0.0287 | 0.0838 | 0.0379 |
+| 512 | 64 | 0.0358 | 0.0174 | 0.0627 | 0.0317 | 0.0860 | 0.0440 |
+| 512 | 128 | 0.0379 | 0.0225 | 0.0625 | 0.0338 | 0.0891 | 0.0522 |
+| 1024 | 16 | 0.0573 | 0.0164 | 0.1026 | 0.0461 | 0.1321 | 0.0573 |
+| 1024 | 32 | 0.0573 | 0.0195 | 0.1044 | 0.0508 | 0.1362 | 0.0656 |
+| 1024 | 64 | 0.0584 | 0.0280 | 0.0993 | 0.0543 | 0.1381 | 0.0768 |
+| 1024 | 128 | 0.0604 | 0.0389 | 0.1018 | 0.0594 | 0.1423 | 0.0911 |
+| 2048 | 16 | 0.1266 | 0.0276 | 0.2220 | 0.1178 | 0.2990 | 0.1382 |
+| 2048 | 32 | 0.1321 | 0.0340 | 0.2386 | 0.1608 | 0.3082 | 0.1782 |
+| 2048 | 64 | 0.1362 | 0.0500 | 0.2410 | 0.1536 | 0.3154 | 0.2025 |
+| 2048 | 128 | 0.1444 | 0.0707 | 0.2469 | 0.1700 | 0.3375 | 0.2334 |
+| 4096 | 16 | 0.5131 | 0.0540 | 1.3261 | 0.5929 | 1.7879 | 0.6349 |
+| 4096 | 32 | 0.5130 | 0.0686 | 1.3137 | 0.5953 | 1.7777 | 0.6574 |
+| 4096 | 64 | 0.5079 | 0.1014 | 1.3036 | 0.5878 | 1.7531 | 0.6769 |
+| 4096 | 128 | 0.5510 | 0.1483 | 1.3476 | 0.6113 | 1.8545 | 0.7311 |
+| 8192 | 16 | 3.3976 | 0.1311 | 7.4356 | 2.2456 | 10.7089 | 2.3600 |
+| 8192 | 32 | 3.3823 | 0.1690 | 7.5055 | 2.4084 | 10.5032 | 2.3982 |
+| 8192 | 64 | 3.2644 | 0.2386 | 7.3740 | 2.2661 | 10.4772 | 2.4678 |
+| 8192 | 128 | 3.2522 | 0.4383 | 7.4271 | 2.3101 | 10.8595 | 2.6911 |
+| 16384 | 16 | 13.0181 | 0.4160 | 29.6602 | 9.0798 | 41.7772 | 9.1784 |
+| 16384 | 32 | 13.1605 | 0.6144 | 29.0294 | 9.2221 | 42.7319 | 9.5293 |
+| 16384 | 64 | 13.0222 | 0.7844 | 30.0173 | 9.0706 | 42.8735 | 9.7956 |
+| 16384 | 128 | 13.2680 | 1.3599 | 29.9489 | 9.0706 | 42.0956 | 10.3529 |
+| 32768 | 16 | 52.0837 | 1.3660 | OOM | 36.0899 | OOM | 36.9234 |
+| 32768 | 32 | 51.7499 | 1.8637 | OOM | 35.6868 | OOM | 36.5752 |
+| 32768 | 64 | 52.6141 | 2.7054 | OOM | 34.9860 | OOM | 37.9546 |
+| 32768 | 128 | 52.8138 | 5.0394 | OOM | 35.9782 | OOM | 41.0450 |
+| 65536 | 16 | OOM | 5.3268 | OOM | OOM | OOM | OOM |
+| 65536 | 32 | OOM | 7.1066 | OOM | OOM | OOM | OOM |
+| 65536 | 64 | OOM | 9.2766 | OOM | OOM | OOM | OOM |
+| 65536 | 128 | OOM | 18.6665 | OOM | OOM | OOM | OOM |
 
 ---
 

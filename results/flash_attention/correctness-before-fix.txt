@@ -1,0 +1,593 @@
+
+tests/test_attention.py::test_flash_forward_pass_pytorch PASSED
+tests/test_attention.py::test_flash_forward_pass_triton[False] PASSED
+tests/test_attention.py::test_flash_forward_pass_triton[True] PASSED
+tests/test_attention.py::test_flash_backward_pytorch PASSED
+tests/test_attention.py::test_flash_backward_triton[False] PASSED
+tests/test_attention.py::test_flash_backward_triton[True] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-16-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-16-dtype1] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-32-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-32-dtype1] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-64-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-64-dtype1] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-128-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-128-dtype1] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-16-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-16-dtype1] FAILED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-32-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-32-dtype1] FAILED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-64-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-64-dtype1] FAILED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-128-dtype0] PASSED
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-128-dtype1] FAILED
+
+=================================== FAILURES ===================================
+_______________ test_benchmark_forward_backward[37-53-16-dtype1] _______________
+tests/test_flash_benchmark_correctness.py:25: in test_benchmark_forward_backward
+    grads = torch.autograd.grad(out, (q, k, v), grad_o)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/autograd/__init__.py:496: in grad
+    result = _engine_run_backward(
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:823: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/function.py:307: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+cs336_systems/flash_attention.py:111: in backward
+    return FlashAttentionPytorch.backward(ctx, grad_o)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:574: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1380: in __call__
+    return self._torchdynamo_orig_callable(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1164: in __call__
+    result = self._inner_convert(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:547: in __call__
+    return _compile(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:986: in _compile
+    guarded_code = compile_inner(code, one_graph, hooks, transform)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:715: in compile_inner
+    return _compile_inner(code, one_graph, hooks, transform)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_utils_internal.py:95: in wrapper_function
+    return function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:750: in _compile_inner
+    out_code = transform_code_object(code, transform)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/bytecode_transformation.py:1361: in transform_code_object
+    transformations(instructions, code_options)
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:231: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:662: in transform
+    tracer.run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:2868: in run
+    super().run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:1052: in run
+    while self.step():
+          ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:962: in step
+    self.dispatch_table[inst.opcode](self, inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3048: in RETURN_VALUE
+    self._return(inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3033: in _return
+    self.output.compile_subgraph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1136: in compile_subgraph
+    self.compile_and_call_fx_graph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1382: in compile_and_call_fx_graph
+    compiled_fn = self.call_user_compiler(gm)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1432: in call_user_compiler
+    return self._call_user_compiler(gm)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1483: in _call_user_compiler
+    raise BackendCompilerFailed(self.compiler_fn, e).with_traceback(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1462: in _call_user_compiler
+    compiled_fn = compiler_fn(gm, self.example_inputs())
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/repro/after_dynamo.py:130: in __call__
+    compiled_gm = compiler_fn(gm, example_inputs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/__init__.py:2340: in __call__
+    return compile_fx(model_, inputs_, config_patches=self.config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1863: in compile_fx
+    return aot_autograd(
+.venv/lib/python3.12/site-packages/torch/_dynamo/backends/common.py:83: in __call__
+    cg = aot_module_simplified(gm, example_inputs, **self.kwargs)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1155: in aot_module_simplified
+    compiled_fn = dispatch_and_compile()
+                  ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1131: in dispatch_and_compile
+    compiled_fn, _ = create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:580: in create_aot_dispatcher_function
+    return _create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:830: in _create_aot_dispatcher_function
+    compiled_fn, fw_metadata = compiler_fn(
+.venv/lib/python3.12/site-packages/torch/_functorch/_aot_autograd/jit_compile_runtime_wrappers.py:203: in aot_dispatch_base
+    compiled_fw = compiler(fw_module, updated_flat_args)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:489: in __call__
+    return self.compiler_fn(gm, example_inputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1679: in fw_compiler_base
+    _recursive_joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:322: in _recursive_joint_graph_passes
+    joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/joint_graph.py:468: in joint_graph_passes
+    ).apply_graph_pass(patterns.apply)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/fx/passes/graph_transform_observer.py:70: in apply_graph_pass
+    return pass_fn(self.gm.graph)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1773: in apply
+    if is_match(m) and entry.extra_check(m):
+                       ^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1352: in check_fn
+    if is_match(specific_pattern_match) and extra_check(specific_pattern_match):
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:779: in should_pad_bmm
+    return should_pad_common(mat1, mat2) and should_pad_bench(
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:386: in should_pad_bench
+    return _should_pad_bench(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:594: in _should_pad_bench
+    ori_time = do_bench(orig_bench_fn)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:66: in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:202: in benchmark_gpu
+    return self.triton_do_bench(_callable, **kwargs, return_mode="median")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/triton/testing.py:117: in do_bench
+    fn()
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:563: in orig_bench_fn
+    op(mat1, mat2)
+.venv/lib/python3.12/site-packages/torch/_ops.py:1123: in __call__
+    return self._op(*args, **(kwargs or {}))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   torch._dynamo.exc.BackendCompilerFailed: backend='inductor' raised:
+E   RuntimeError: expected scalar type BFloat16 but found Float
+E   
+E   Set TORCH_LOGS="+dynamo" and TORCHDYNAMO_VERBOSE=1 for more information
+E   
+E   
+E   You can suppress this exception and fall back to eager by setting:
+E       import torch._dynamo
+E       torch._dynamo.config.suppress_errors = True
+_______________ test_benchmark_forward_backward[37-53-32-dtype1] _______________
+tests/test_flash_benchmark_correctness.py:25: in test_benchmark_forward_backward
+    grads = torch.autograd.grad(out, (q, k, v), grad_o)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/autograd/__init__.py:496: in grad
+    result = _engine_run_backward(
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:823: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/function.py:307: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+cs336_systems/flash_attention.py:111: in backward
+    return FlashAttentionPytorch.backward(ctx, grad_o)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:574: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1380: in __call__
+    return self._torchdynamo_orig_callable(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1164: in __call__
+    result = self._inner_convert(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:547: in __call__
+    return _compile(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:986: in _compile
+    guarded_code = compile_inner(code, one_graph, hooks, transform)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:715: in compile_inner
+    return _compile_inner(code, one_graph, hooks, transform)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_utils_internal.py:95: in wrapper_function
+    return function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:750: in _compile_inner
+    out_code = transform_code_object(code, transform)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/bytecode_transformation.py:1361: in transform_code_object
+    transformations(instructions, code_options)
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:231: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:662: in transform
+    tracer.run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:2868: in run
+    super().run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:1052: in run
+    while self.step():
+          ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:962: in step
+    self.dispatch_table[inst.opcode](self, inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3048: in RETURN_VALUE
+    self._return(inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3033: in _return
+    self.output.compile_subgraph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1136: in compile_subgraph
+    self.compile_and_call_fx_graph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1382: in compile_and_call_fx_graph
+    compiled_fn = self.call_user_compiler(gm)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1432: in call_user_compiler
+    return self._call_user_compiler(gm)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1483: in _call_user_compiler
+    raise BackendCompilerFailed(self.compiler_fn, e).with_traceback(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1462: in _call_user_compiler
+    compiled_fn = compiler_fn(gm, self.example_inputs())
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/repro/after_dynamo.py:130: in __call__
+    compiled_gm = compiler_fn(gm, example_inputs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/__init__.py:2340: in __call__
+    return compile_fx(model_, inputs_, config_patches=self.config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1863: in compile_fx
+    return aot_autograd(
+.venv/lib/python3.12/site-packages/torch/_dynamo/backends/common.py:83: in __call__
+    cg = aot_module_simplified(gm, example_inputs, **self.kwargs)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1155: in aot_module_simplified
+    compiled_fn = dispatch_and_compile()
+                  ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1131: in dispatch_and_compile
+    compiled_fn, _ = create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:580: in create_aot_dispatcher_function
+    return _create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:830: in _create_aot_dispatcher_function
+    compiled_fn, fw_metadata = compiler_fn(
+.venv/lib/python3.12/site-packages/torch/_functorch/_aot_autograd/jit_compile_runtime_wrappers.py:203: in aot_dispatch_base
+    compiled_fw = compiler(fw_module, updated_flat_args)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:489: in __call__
+    return self.compiler_fn(gm, example_inputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1679: in fw_compiler_base
+    _recursive_joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:322: in _recursive_joint_graph_passes
+    joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/joint_graph.py:468: in joint_graph_passes
+    ).apply_graph_pass(patterns.apply)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/fx/passes/graph_transform_observer.py:70: in apply_graph_pass
+    return pass_fn(self.gm.graph)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1773: in apply
+    if is_match(m) and entry.extra_check(m):
+                       ^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1352: in check_fn
+    if is_match(specific_pattern_match) and extra_check(specific_pattern_match):
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:779: in should_pad_bmm
+    return should_pad_common(mat1, mat2) and should_pad_bench(
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:386: in should_pad_bench
+    return _should_pad_bench(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:594: in _should_pad_bench
+    ori_time = do_bench(orig_bench_fn)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:66: in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:202: in benchmark_gpu
+    return self.triton_do_bench(_callable, **kwargs, return_mode="median")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/triton/testing.py:117: in do_bench
+    fn()
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:563: in orig_bench_fn
+    op(mat1, mat2)
+.venv/lib/python3.12/site-packages/torch/_ops.py:1123: in __call__
+    return self._op(*args, **(kwargs or {}))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   torch._dynamo.exc.BackendCompilerFailed: backend='inductor' raised:
+E   RuntimeError: expected scalar type BFloat16 but found Float
+E   
+E   Set TORCH_LOGS="+dynamo" and TORCHDYNAMO_VERBOSE=1 for more information
+E   
+E   
+E   You can suppress this exception and fall back to eager by setting:
+E       import torch._dynamo
+E       torch._dynamo.config.suppress_errors = True
+_______________ test_benchmark_forward_backward[37-53-64-dtype1] _______________
+tests/test_flash_benchmark_correctness.py:25: in test_benchmark_forward_backward
+    grads = torch.autograd.grad(out, (q, k, v), grad_o)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/autograd/__init__.py:496: in grad
+    result = _engine_run_backward(
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:823: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/function.py:307: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+cs336_systems/flash_attention.py:111: in backward
+    return FlashAttentionPytorch.backward(ctx, grad_o)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:574: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1380: in __call__
+    return self._torchdynamo_orig_callable(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1164: in __call__
+    result = self._inner_convert(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:547: in __call__
+    return _compile(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:986: in _compile
+    guarded_code = compile_inner(code, one_graph, hooks, transform)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:715: in compile_inner
+    return _compile_inner(code, one_graph, hooks, transform)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_utils_internal.py:95: in wrapper_function
+    return function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:750: in _compile_inner
+    out_code = transform_code_object(code, transform)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/bytecode_transformation.py:1361: in transform_code_object
+    transformations(instructions, code_options)
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:231: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:662: in transform
+    tracer.run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:2868: in run
+    super().run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:1052: in run
+    while self.step():
+          ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:962: in step
+    self.dispatch_table[inst.opcode](self, inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3048: in RETURN_VALUE
+    self._return(inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3033: in _return
+    self.output.compile_subgraph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1136: in compile_subgraph
+    self.compile_and_call_fx_graph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1382: in compile_and_call_fx_graph
+    compiled_fn = self.call_user_compiler(gm)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1432: in call_user_compiler
+    return self._call_user_compiler(gm)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1483: in _call_user_compiler
+    raise BackendCompilerFailed(self.compiler_fn, e).with_traceback(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1462: in _call_user_compiler
+    compiled_fn = compiler_fn(gm, self.example_inputs())
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/repro/after_dynamo.py:130: in __call__
+    compiled_gm = compiler_fn(gm, example_inputs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/__init__.py:2340: in __call__
+    return compile_fx(model_, inputs_, config_patches=self.config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1863: in compile_fx
+    return aot_autograd(
+.venv/lib/python3.12/site-packages/torch/_dynamo/backends/common.py:83: in __call__
+    cg = aot_module_simplified(gm, example_inputs, **self.kwargs)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1155: in aot_module_simplified
+    compiled_fn = dispatch_and_compile()
+                  ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1131: in dispatch_and_compile
+    compiled_fn, _ = create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:580: in create_aot_dispatcher_function
+    return _create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:830: in _create_aot_dispatcher_function
+    compiled_fn, fw_metadata = compiler_fn(
+.venv/lib/python3.12/site-packages/torch/_functorch/_aot_autograd/jit_compile_runtime_wrappers.py:203: in aot_dispatch_base
+    compiled_fw = compiler(fw_module, updated_flat_args)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:489: in __call__
+    return self.compiler_fn(gm, example_inputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1679: in fw_compiler_base
+    _recursive_joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:322: in _recursive_joint_graph_passes
+    joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/joint_graph.py:468: in joint_graph_passes
+    ).apply_graph_pass(patterns.apply)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/fx/passes/graph_transform_observer.py:70: in apply_graph_pass
+    return pass_fn(self.gm.graph)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1773: in apply
+    if is_match(m) and entry.extra_check(m):
+                       ^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1352: in check_fn
+    if is_match(specific_pattern_match) and extra_check(specific_pattern_match):
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:779: in should_pad_bmm
+    return should_pad_common(mat1, mat2) and should_pad_bench(
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:386: in should_pad_bench
+    return _should_pad_bench(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:594: in _should_pad_bench
+    ori_time = do_bench(orig_bench_fn)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:66: in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:202: in benchmark_gpu
+    return self.triton_do_bench(_callable, **kwargs, return_mode="median")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/triton/testing.py:117: in do_bench
+    fn()
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:563: in orig_bench_fn
+    op(mat1, mat2)
+.venv/lib/python3.12/site-packages/torch/_ops.py:1123: in __call__
+    return self._op(*args, **(kwargs or {}))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   torch._dynamo.exc.BackendCompilerFailed: backend='inductor' raised:
+E   RuntimeError: expected scalar type BFloat16 but found Float
+E   
+E   Set TORCH_LOGS="+dynamo" and TORCHDYNAMO_VERBOSE=1 for more information
+E   
+E   
+E   You can suppress this exception and fall back to eager by setting:
+E       import torch._dynamo
+E       torch._dynamo.config.suppress_errors = True
+______________ test_benchmark_forward_backward[37-53-128-dtype1] _______________
+tests/test_flash_benchmark_correctness.py:25: in test_benchmark_forward_backward
+    grads = torch.autograd.grad(out, (q, k, v), grad_o)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/autograd/__init__.py:496: in grad
+    result = _engine_run_backward(
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:823: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/function.py:307: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+cs336_systems/flash_attention.py:111: in backward
+    return FlashAttentionPytorch.backward(ctx, grad_o)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:574: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1380: in __call__
+    return self._torchdynamo_orig_callable(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:1164: in __call__
+    result = self._inner_convert(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:547: in __call__
+    return _compile(
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:986: in _compile
+    guarded_code = compile_inner(code, one_graph, hooks, transform)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:715: in compile_inner
+    return _compile_inner(code, one_graph, hooks, transform)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_utils_internal.py:95: in wrapper_function
+    return function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:750: in _compile_inner
+    out_code = transform_code_object(code, transform)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/bytecode_transformation.py:1361: in transform_code_object
+    transformations(instructions, code_options)
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:231: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:662: in transform
+    tracer.run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:2868: in run
+    super().run()
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:1052: in run
+    while self.step():
+          ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:962: in step
+    self.dispatch_table[inst.opcode](self, inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3048: in RETURN_VALUE
+    self._return(inst)
+.venv/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:3033: in _return
+    self.output.compile_subgraph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1136: in compile_subgraph
+    self.compile_and_call_fx_graph(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1382: in compile_and_call_fx_graph
+    compiled_fn = self.call_user_compiler(gm)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1432: in call_user_compiler
+    return self._call_user_compiler(gm)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1483: in _call_user_compiler
+    raise BackendCompilerFailed(self.compiler_fn, e).with_traceback(
+.venv/lib/python3.12/site-packages/torch/_dynamo/output_graph.py:1462: in _call_user_compiler
+    compiled_fn = compiler_fn(gm, self.example_inputs())
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_dynamo/repro/after_dynamo.py:130: in __call__
+    compiled_gm = compiler_fn(gm, example_inputs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/__init__.py:2340: in __call__
+    return compile_fx(model_, inputs_, config_patches=self.config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1863: in compile_fx
+    return aot_autograd(
+.venv/lib/python3.12/site-packages/torch/_dynamo/backends/common.py:83: in __call__
+    cg = aot_module_simplified(gm, example_inputs, **self.kwargs)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1155: in aot_module_simplified
+    compiled_fn = dispatch_and_compile()
+                  ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:1131: in dispatch_and_compile
+    compiled_fn, _ = create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:580: in create_aot_dispatcher_function
+    return _create_aot_dispatcher_function(
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:830: in _create_aot_dispatcher_function
+    compiled_fn, fw_metadata = compiler_fn(
+.venv/lib/python3.12/site-packages/torch/_functorch/_aot_autograd/jit_compile_runtime_wrappers.py:203: in aot_dispatch_base
+    compiled_fw = compiler(fw_module, updated_flat_args)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_functorch/aot_autograd.py:489: in __call__
+    return self.compiler_fn(gm, example_inputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:1679: in fw_compiler_base
+    _recursive_joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:322: in _recursive_joint_graph_passes
+    joint_graph_passes(gm)
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/joint_graph.py:468: in joint_graph_passes
+    ).apply_graph_pass(patterns.apply)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/fx/passes/graph_transform_observer.py:70: in apply_graph_pass
+    return pass_fn(self.gm.graph)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1773: in apply
+    if is_match(m) and entry.extra_check(m):
+                       ^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/pattern_matcher.py:1352: in check_fn
+    if is_match(specific_pattern_match) and extra_check(specific_pattern_match):
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:779: in should_pad_bmm
+    return should_pad_common(mat1, mat2) and should_pad_bench(
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:386: in should_pad_bench
+    return _should_pad_bench(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:594: in _should_pad_bench
+    ori_time = do_bench(orig_bench_fn)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:66: in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/torch/_inductor/runtime/benchmarking.py:202: in benchmark_gpu
+    return self.triton_do_bench(_callable, **kwargs, return_mode="median")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/triton/testing.py:117: in do_bench
+    fn()
+.venv/lib/python3.12/site-packages/torch/_inductor/fx_passes/pad_mm.py:563: in orig_bench_fn
+    op(mat1, mat2)
+.venv/lib/python3.12/site-packages/torch/_ops.py:1123: in __call__
+    return self._op(*args, **(kwargs or {}))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   torch._dynamo.exc.BackendCompilerFailed: backend='inductor' raised:
+E   RuntimeError: expected scalar type BFloat16 but found Float
+E   
+E   Set TORCH_LOGS="+dynamo" and TORCHDYNAMO_VERBOSE=1 for more information
+E   
+E   
+E   You can suppress this exception and fall back to eager by setting:
+E       import torch._dynamo
+E       torch._dynamo.config.suppress_errors = True
+=============================== warnings summary ===============================
+tests/test_attention.py::test_flash_backward_triton[False]
+  /home/xiaodong/rrison/cs336/assignment2-systems/.venv/lib/python3.12/site-packages/torch/autograd/graph.py:823: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:180.)
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+
+tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[128-128-32-dtype0]
+  /home/xiaodong/rrison/cs336/assignment2-systems/.venv/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:194: UserWarning: TensorFloat32 tensor cores for float32 matrix multiplication available but not enabled. Consider setting `torch.set_float32_matmul_precision('high')` for better performance.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-16-dtype1]
+FAILED tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-32-dtype1]
+FAILED tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-64-dtype1]
+FAILED tests/test_flash_benchmark_correctness.py::test_benchmark_forward_backward[37-53-128-dtype1]
+================== 4 failed, 18 passed, 2 warnings in 15.79s ===================

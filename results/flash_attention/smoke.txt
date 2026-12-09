@@ -1,0 +1,15 @@
+float32 N=128 D=64 pytorch forward: 0.0317 ms
+/home/xiaodong/rrison/cs336/assignment2-systems/.venv/lib/python3.12/site-packages/torch/autograd/graph.py:823: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:180.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+float32 N=128 D=64 pytorch backward: 0.0532 ms
+float32 N=128 D=64 pytorch end_to_end: 0.0768 ms
+float32 N=128 D=64 triton forward: 0.0112 ms
+float32 N=128 D=64 triton backward: 0.0358 ms
+float32 N=128 D=64 triton end_to_end: 0.0430 ms
+bfloat16 N=128 D=64 pytorch forward: 0.0256 ms
+bfloat16 N=128 D=64 pytorch backward: 0.0420 ms
+bfloat16 N=128 D=64 pytorch end_to_end: 0.0621 ms
+bfloat16 N=128 D=64 triton forward: 0.0092 ms
+bfloat16 N=128 D=64 triton backward: 0.0205 ms
+bfloat16 N=128 D=64 triton end_to_end: 0.0266 ms
+Results: results/flash_attention/smoke.csv; counts: {'OK': 12, 'OOM': 0, 'ERROR': 0}
