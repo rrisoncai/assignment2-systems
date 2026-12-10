@@ -1,0 +1,9 @@
+Captured 3 overlap steps after 5 warmups
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-report-13e0.qdstrm'
+Processing events...
+Generated:
+    /home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_overlap/20261210-104907-nsys-2024/overlap.qdstrm
+Importer error status: The importer binary and its dependencies were not found.
+Unable to retrieve the importer version: skipping importation of the QDSTRM file.

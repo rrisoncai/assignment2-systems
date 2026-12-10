@@ -1,0 +1,159 @@
+{
+  "method": "Union intersection of backward compute and NCCL GPU kernel intervals on the same rank/device; backward kernels attributed by CUDA runtime launch time within the CPU NVTX backward range",
+  "ranks": {
+    "naive": {
+      "0": {
+        "backward_gpu_active_ms": 132.936361,
+        "nccl_gpu_active_ms": 546.4619143333333,
+        "backward_nccl_overlap_ms": 0.0,
+        "backward_active_overlap_percent": 0.0
+      },
+      "1": {
+        "backward_gpu_active_ms": 137.97748066666665,
+        "nccl_gpu_active_ms": 543.417941,
+        "backward_nccl_overlap_ms": 0.0,
+        "backward_active_overlap_percent": 0.0
+      }
+    },
+    "overlap": {
+      "0": {
+        "backward_gpu_active_ms": 192.61941066666668,
+        "nccl_gpu_active_ms": 589.804381,
+        "backward_nccl_overlap_ms": 187.8284603333333,
+        "backward_active_overlap_percent": 97.51276337431013
+      },
+      "1": {
+        "backward_gpu_active_ms": 203.08999933333334,
+        "nccl_gpu_active_ms": 574.1684826666666,
+        "backward_nccl_overlap_ms": 197.66257499999998,
+        "backward_active_overlap_percent": 97.32859302616554
+      }
+    }
+  },
+  "diagnostics": {
+    "naive": [
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310614937305088
+      },
+      {
+        "severity": 2,
+        "text": "No NVTX events collected. Does the process use NVTX?",
+        "global_pid": 310614937305088
+      },
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310614987636736
+      },
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310592959152128
+      },
+      {
+        "severity": 2,
+        "text": "No NVTX events collected. Does the process use NVTX?",
+        "global_pid": 310592959152128
+      },
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310614954082304
+      },
+      {
+        "severity": 2,
+        "text": "CUDA profiling might have not been started correctly.",
+        "global_pid": 310614937305088
+      },
+      {
+        "severity": 2,
+        "text": "No CUDA events collected. Does the process use CUDA?",
+        "global_pid": 310614937305088
+      },
+      {
+        "severity": 2,
+        "text": "Not all CUDA events might have been collected.",
+        "global_pid": 310614987636736
+      },
+      {
+        "severity": 2,
+        "text": "CUDA profiling might have not been started correctly.",
+        "global_pid": 310592959152128
+      },
+      {
+        "severity": 2,
+        "text": "No CUDA events collected. Does the process use CUDA?",
+        "global_pid": 310592959152128
+      },
+      {
+        "severity": 2,
+        "text": "Not all CUDA events might have been collected.",
+        "global_pid": 310614954082304
+      }
+    ],
+    "overlap": [
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310786987655168
+      },
+      {
+        "severity": 2,
+        "text": "No NVTX events collected. Does the process use NVTX?",
+        "global_pid": 310786987655168
+      },
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310787222536192
+      },
+      {
+        "severity": 2,
+        "text": "No NVTX events collected. Does the process use NVTX?",
+        "global_pid": 310787222536192
+      },
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310787239313408
+      },
+      {
+        "severity": 2,
+        "text": "Not all NVTX events might have been collected.",
+        "global_pid": 310787256090624
+      },
+      {
+        "severity": 2,
+        "text": "CUDA profiling might have not been started correctly.",
+        "global_pid": 310786987655168
+      },
+      {
+        "severity": 2,
+        "text": "No CUDA events collected. Does the process use CUDA?",
+        "global_pid": 310786987655168
+      },
+      {
+        "severity": 2,
+        "text": "CUDA profiling might have not been started correctly.",
+        "global_pid": 310787222536192
+      },
+      {
+        "severity": 2,
+        "text": "No CUDA events collected. Does the process use CUDA?",
+        "global_pid": 310787222536192
+      },
+      {
+        "severity": 2,
+        "text": "Not all CUDA events might have been collected.",
+        "global_pid": 310787239313408
+      },
+      {
+        "severity": 2,
+        "text": "Not all CUDA events might have been collected.",
+        "global_pid": 310787256090624
+      }
+    ]
+  }
+}

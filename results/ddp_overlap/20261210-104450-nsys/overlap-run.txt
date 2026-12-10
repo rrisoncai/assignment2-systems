@@ -1,0 +1,40 @@
+Captured 3 overlap steps after 5 warmups
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-report-ce75.qdstrm'
+[1/1] [0%                          ] overlap.nsys-rep[1/1] [0%                          ] overlap.nsys-rep[1/1] [5%                          ] overlap.nsys-rep[1/1] [11%                         ] overlap.nsys-rep[1/1] [============54%             ] overlap.nsys-rep[1/1] [========================98% ] overlap.nsys-rep[1/1] [14%                         ] overlap.nsys-rep[1/1] [7%                          ] overlap.nsys-rep[1/1] [5%                          ] overlap.nsys-rep[1/1] [14%                         ] overlap.nsys-rep[1/1] [12%                         ] overlap.nsys-rep[1/1] [10%                         ] overlap.nsys-rep[1/1] [9%                          ] overlap.nsys-rep[1/1] [8%                          ] overlap.nsys-rep[1/1] [7%                          ] overlap.nsys-rep[1/1] [6%                          ] overlap.nsys-rep[1/1] [5%                          ] overlap.nsys-rep[1/1] [8%                          ] overlap.nsys-rep
+Generated:
+    /home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_overlap/20261210-104450-nsys/overlap.qdstrm
+Importer error status: Importation failed.
+Import Failed with unexpected exception: /dvs/p4/build/sw/devtools/Agora/Rel/CUDA12.4/QuadD/Host/QdstrmImporter/main.cpp(34): Throw in function {anonymous}::Importer::Importer(const boost::filesystem::path&, const boost::filesystem::path&)
+Dynamic exception type: boost::wrapexcept<QuadDCommon::RuntimeException>
+std::exception::what: RuntimeException
+[QuadDCommon::tag_message*] = Status: AnalysisFailed
+Error {
+  Type: RuntimeError
+  SubError {
+    Type: InvalidArgument
+    Props {
+      Items {
+        Type: OriginalExceptionClass
+        Value: "N5boost10wrapexceptIN11QuadDCommon24InvalidArgumentExceptionEEE"
+      }
+      Items {
+        Type: OriginalFile
+        Value: "/dvs/p4/build/sw/devtools/Agora/Rel/CUDA12.4/QuadD/Host/Analysis/Modules/EventCollection.cpp"
+      }
+      Items {
+        Type: OriginalLine
+        Value: "1048"
+      }
+      Items {
+        Type: OriginalFunction
+        Value: "void QuadDAnalysis::EventCollection::CheckOrder(QuadDAnalysis::EventCollectionHelper::EventContainer&, const QuadDAnalysis::ConstEvent&) const"
+      }
+      Items {
+        Type: ErrorText
+        Value: "Wrong event order has been detected when adding events to the collection:\nnew event ={ StartNs=240002681 StopNs=240004009 GlobalId=309824967006889 Event={ TraceProcessEvent=[{ Correlation=160911 EventClass=0 TextId=1216 ReturnValue=0 },] } Type=48 }\nlast event ={ StartNs=372998948 StopNs=373000432 GlobalId=309824967006889 Event={ TraceProcessEvent=[{ Correlation=227456 EventClass=0 TextId=1217 ReturnValue=0 },] } Type=48 }"
+      }
+    }
+  }
+}

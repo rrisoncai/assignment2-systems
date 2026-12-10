@@ -21,7 +21,7 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | ✅ done; 2 GPU BF16 baseline |
 | 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | ✅ done; 2 GPU BF16 comparison |
 | 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | ✅ done; 5 CPU test runs passed |
-| 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | (a) timed; (b) Nsight pending |
+| 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | ✅ timed; Nsight overlap measured; screenshots waived |
 | 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | TODO |
 | 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | TODO |
 | 2.4   | [communication_accounting](#problem-communication_accounting-10-points) | 10 | 32 | TODO |
@@ -682,7 +682,7 @@ On 2026-12-10, `.venv/bin/python -m pytest tests/test_ddp_individual_parameters.
 | flattened | 918.199 |
 | overlapped per-parameter | 802.866 |
 
-**Answer:** Asynchronous per-parameter reduction lowered measured step time by 10.6% relative to naive per-parameter reduction (1.12× speedup) and by 12.6% relative to the flattened version (1.14× speedup). These single runs on a shared server show the observed performance difference; a profiler trace is still required to demonstrate actual compute/communication overlap.
+**Answer:** Asynchronous per-parameter reduction lowered measured step time by 10.6% relative to naive per-parameter reduction (1.12× speedup) and by 12.6% relative to the flattened version (1.14× speedup). These single runs on a shared server show the observed performance difference; the separate Nsight analysis in (b) confirms concurrent backward and NCCL kernel intervals.
 
 [benchmark_ddp_overlap.py](cs336_systems/benchmark_ddp_overlap.py) ran on 2026-12-10 with the same XL model, two RTX 4090 D GPUs (0 and 1), BF16 parameters/gradients/Adam moments, global batch 4, context length 512, AdamW defaults, 5 warmups, and 10 measured iterations as the preceding expandable-allocator comparison. It wraps the model in `DDPIndividualParameters`, launches reductions from post-accumulation hooks, and calls `finish_gradient_synchronization()` before the optimizer step. The timer includes the full training step and ends after CUDA synchronization; it does not introduce a separate synchronized communication timing region after backward. The reported value is the mean over iterations of the maximum rank duration. The run exited with code 0 and released GPU memory; BF16 XL numerical correctness was not checked.
 
@@ -697,10 +697,26 @@ Artifacts: [result and comparison](results/ddp_overlap/20261210-104035-remote-bf
 >
 > Deliverable: 2 screenshots showing that communication is or isn't overlapped with the backward pass.
 
-<!-- ![naive ddp trace](./figures/nsys_naive_ddp.png) -->
-<!-- ![overlap ddp trace](./figures/nsys_overlap_ddp.png) -->
+**Answer:** Captured both implementations with Nsight Systems 2024.6.2 on 2026-12-10, using the same two GPUs, XL/BF16 configuration, and expandable allocator. [profile_ddp.py](cs336_systems/profile_ddp.py) warms up for 5 steps and captures 3 steps per rank with CUDA and NVTX tracing; CPU sampling and context-switch tracing are disabled. Screenshots were omitted at the user's request; raw reports and event-level analysis are retained instead.
 
-**Answer:** Pending: capture and compare the naive and overlapped Nsight traces. Timing results alone do not verify GPU overlap.
+| Implementation | Rank / GPU | Mean backward–NCCL overlap (ms/step) | Mean fraction of backward GPU kernel time overlapped |
+|----------------|-----------:|----------------------------------:|----------------------------------------------------:|
+| naive per-parameter | 0 | 0.000 | 0.0% |
+| naive per-parameter | 1 | 0.000 | 0.0% |
+| overlapped per-parameter | 0 | 187.828 | 97.5% |
+| overlapped per-parameter | 1 | 197.663 | 97.3% |
+
+[analyze_ddp_overlap.py](scripts/analyze_ddp_overlap.py) correlates GPU kernels with CUDA runtime launches in each rank's NVTX backward range, then intersects the union of non-NCCL backward kernel intervals with the union of NCCL kernel intervals on the same GPU. Every captured step contains 5,130 backward compute kernels and 435 NCCL kernels, across both ranks and both implementations. The naive implementation has no such intersection; the asynchronous implementation has concurrent intervals on both GPUs. These percentages measure kernel-interval concurrency, not eliminated communication cost or network-transfer utilization; NCCL kernels can include waiting. Profiler timings are separate from the unprofiled benchmark in (a).
+
+Both captures and local report conversions completed. Nsight emitted warnings about missing/incomplete CUDA or NVTX events; these warnings are preserved in the analysis JSON, and the comparison is restricted to the six step ranges per implementation with consistent kernel counts and complete runtime correlations. The older server Nsight 2023.4.4 failed to import the initial overlap trace, so both final captures used a user-local copy of the 2024.6.2 collector and the matching local importer. No system installation was changed. BF16 XL numerical correctness remains unchecked.
+
+Artifacts: [per-step CSV](results/ddp_overlap/20261210-104907-nsys-2024/kernel_overlap.csv), [summary and diagnostics](results/ddp_overlap/20261210-104907-nsys-2024/kernel_overlap.json), [capture commands and hashes](results/ddp_overlap/20261210-104907-nsys-2024/environment.json), [naive report](results/ddp_overlap/20261210-104907-nsys-2024/naive.nsys-rep), and [overlap report](results/ddp_overlap/20261210-104907-nsys-2024/overlap.nsys-rep). Binary traces and exported SQLite databases remain local and are ignored by Git under the existing profiling-artifact rules.
+
+After exporting both reports to `naive.sqlite` and `overlap.sqlite` with `nsys export --type sqlite`, reproduce the analysis with:
+
+```bash
+python scripts/analyze_ddp_overlap.py results/ddp_overlap/20261210-104907-nsys-2024
+```
 
 ---
 
