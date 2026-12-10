@@ -20,7 +20,7 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 2.2   | [naive_ddp](#problem-naive_ddp-5-points) | 5 | 27 | ✅ done; verified on 2 CPU ranks |
 | 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | ✅ done; 2 GPU BF16 baseline |
 | 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | ✅ done; 2 GPU BF16 comparison |
-| 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | TODO |
+| 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | ✅ done; 5 CPU test runs passed |
 | 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | TODO |
 | 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | TODO |
 | 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | TODO |
@@ -663,7 +663,9 @@ Artifacts: [comparison](results/naive_ddp/20261210-101740-expandable-comparison/
 >
 > Deliverable: Implement `adapters.get_ddp_individual_parameters` (and optionally `adapters.ddp_individual_parameters_on_after_backward`); pass `uv run pytest tests/test_ddp_individual_parameters.py` (run ~5 times).
 
-**Answer:**
+**Answer:** [DDPIndividualParameters](cs336_systems/ddp_individual_parameters.py) broadcasts parameters from rank 0 and registers a post-accumulation gradient hook for each trainable parameter. Each hook launches an asynchronous SUM all-reduce and saves its work handle and gradient. Before the optimizer step, `finish_gradient_synchronization()` waits for pending reductions, divides gradients by world size, and clears the pending list. Both assignment adapters are connected to this implementation.
+
+On 2026-12-10, `.venv/bin/python -m pytest tests/test_ddp_individual_parameters.py -q` passed five consecutive runs: 2 tests per run, 10/10 cases total. The two-process Gloo/CPU tests cover the ordinary toy model and the model with tied weights, including initial parameter synchronization and agreement with single-process training. These tests establish correctness for those models; GPU performance and actual compute/communication overlap require the benchmark and profiler below.
 
 ---
 
