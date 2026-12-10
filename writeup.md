@@ -16,7 +16,7 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 1.3.2 | [flash_forward](#problem-flash_forward-15-points) | 15 | 19 | ✅ done |
 | 1.3.2 | [flash_backward](#problem-flash_backward-5-points) | 5 | 21 | ✅ done |
 | 1.3.2 | [flash_benchmarking](#problem-flash_benchmarking-5-points) | 5 | 21 | ✅ local sweep; H100 pending |
-| 2.1   | [distributed_communication_single_node](#problem-distributed_communication_single_node-5-points) | 5 | 26 | TODO |
+| 2.1   | [distributed_communication_single_node](#problem-distributed_communication_single_node-5-points) | 5 | 26 | CPU + 2/4 GPU done; 6 GPU pending |
 | 2.2   | [naive_ddp](#problem-naive_ddp-5-points) | 5 | 27 | TODO |
 | 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | TODO |
 | 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | TODO |
@@ -563,16 +563,22 @@ All table entries below are **milliseconds**. OOM rows are preserved.
 >
 > Deliverable: Plot(s) and/or table(s) comparing the settings, with 2-3 sentences of commentary.
 
+Measured on 2026-12-10 using the remote server's Intel Xeon Gold 6330 CPUs and RTX 4090 D GPUs 0–3 (PCIe, no NVLink), with PyTorch 2.6.0+cu124 and NCCL 2.21.5. Each configuration uses float32 zeros, 10 warmup calls and 100 timed calls; the table reports mean per-call wall-clock latency averaged across ranks. CUDA is synchronized before and after the timed loop, and process-group setup and timing collection are excluded. Sizes are decimal bytes; `OMP_NUM_THREADS=1` and `MKL_NUM_THREADS=1`.
+
 | Backend | Device | World size | 1 MB (ms) | 10 MB (ms) | 100 MB (ms) | 1 GB (ms) |
 |---------|--------|-----------:|----------:|-----------:|------------:|----------:|
-| gloo | CPU | 2 |  |  |  |  |
-| gloo | CPU | 4 |  |  |  |  |
-| gloo | CPU | 6 |  |  |  |  |
-| nccl | GPU | 2 |  |  |  |  |
-| nccl | GPU | 4 |  |  |  |  |
-| nccl | GPU | 6 |  |  |  |  |
+| gloo | CPU | 2 | 0.446 | 3.155 | 50.036 | 534.466 |
+| gloo | CPU | 4 | 0.742 | 5.246 | 73.791 | 768.560 |
+| gloo | CPU | 6 | 1.488 | 7.220 | 85.693 | 875.124 |
+| nccl | GPU | 2 | 0.152 | 1.372 | 13.484 | 131.171 |
+| nccl | GPU | 4 | 0.357 | 3.425 | 34.067 | 339.417 |
+| nccl | GPU | 6 | Skipped | Skipped | Skipped | Skipped |
 
-**Answer:**
+**Answer:** Latency increases with tensor size and process count for both backends in this sweep. NCCL is faster than Gloo for every matching configuration; at 1 GB it is approximately 4.07× faster with two processes and 2.26× faster with four. Four-GPU NCCL takes 2.59× as long as two-GPU NCCL at 1 GB, so adding ranks increases communication cost on this setup.
+
+All 20 available configurations completed with exit code 0. Six-GPU NCCL was skipped because only GPUs 0–3 were available for this task; GPUs 4–7 were occupied by other jobs. This is one sweep on a shared server, without repeated independent runs or error bars.
+
+Artifacts: [CSV](results/distributed_communication/20261210-154647-remote/results.csv), [raw output](results/distributed_communication/20261210-154647-remote/run.txt), [environment and command](results/distributed_communication/20261210-154647-remote/environment.json), [measured source](results/distributed_communication/20261210-154647-remote/source.py), [CPU details](results/distributed_communication/20261210-154647-remote/cpu.txt), [GPU topology before](results/distributed_communication/20261210-154647-remote/hardware-before.txt), and [GPU status after](results/distributed_communication/20261210-154647-remote/hardware-after.txt).
 
 ---
 

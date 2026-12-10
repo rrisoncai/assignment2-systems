@@ -1,0 +1,75 @@
+{
+  "started_utc": "2026-12-10T07:49:55.272667+00:00",
+  "hostname": "xr-alogo-dev-10-199-197-65.v-bj-5.vivo.lan",
+  "python": "3.12.12",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "nccl": [
+    2,
+    21,
+    5
+  ],
+  "cuda_visible_devices": "0,1,2,3",
+  "omp_num_threads": "1",
+  "mkl_num_threads": "1",
+  "pythonhashseed": "0",
+  "gpus": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 4090 D",
+      "memory_bytes": 25386352640
+    },
+    {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 4090 D",
+      "memory_bytes": 25386352640
+    },
+    {
+      "index": 2,
+      "name": "NVIDIA GeForce RTX 4090 D",
+      "memory_bytes": 25386352640
+    },
+    {
+      "index": 3,
+      "name": "NVIDIA GeForce RTX 4090 D",
+      "memory_bytes": 25386352640
+    }
+  ],
+  "source_sha256": "f0db51478c1094864c03292bee4b6c371847a6b8fa3d4639254b63c0790fcb94",
+  "source_path": "/home/alogo/caixiaodong/cs336/assignment2-systems/cs336_systems/benchmark_distributed_communication.py",
+  "dtype": "float32",
+  "initial_values": "zeros",
+  "data_sizes_bytes": [
+    1000000,
+    10000000,
+    100000000,
+    1000000000
+  ],
+  "world_sizes": {
+    "gloo": [
+      2,
+      4,
+      6
+    ],
+    "nccl": [
+      2,
+      4
+    ]
+  },
+  "skipped": [
+    {
+      "backend": "nccl",
+      "world_size": 6,
+      "reason": "Only GPUs 0-3 authorized and exposed"
+    }
+  ],
+  "warmup_iterations": 10,
+  "timed_iterations": 100,
+  "statistic": "mean per-call wall-clock latency, averaged across ranks",
+  "command": "CUDA_VISIBLE_DEVICES=0,1,2,3 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 .venv/bin/python -m cs336_systems.benchmark_distributed_communication",
+  "completion_verified_utc": "2026-12-10T07:56:33Z",
+  "exit_code": 0,
+  "measured_configurations": 20,
+  "skipped_configurations": 4,
+  "source_hash_verified_after_run": true
+}
