@@ -17,7 +17,7 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 1.3.2 | [flash_backward](#problem-flash_backward-5-points) | 5 | 21 | ✅ done |
 | 1.3.2 | [flash_benchmarking](#problem-flash_benchmarking-5-points) | 5 | 21 | ✅ local sweep; H100 pending |
 | 2.1   | [distributed_communication_single_node](#problem-distributed_communication_single_node-5-points) | 5 | 26 | CPU + 2/4 GPU done; 6 GPU pending |
-| 2.2   | [naive_ddp](#problem-naive_ddp-5-points) | 5 | 27 | TODO |
+| 2.2   | [naive_ddp](#problem-naive_ddp-5-points) | 5 | 27 | ✅ done; verified on 2 CPU ranks |
 | 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | TODO |
 | 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | TODO |
 | 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | TODO |
@@ -588,7 +588,19 @@ Artifacts: [CSV](results/distributed_communication/20261210-154647-remote/result
 >
 > Deliverable: The script and verification.
 
-**Answer:**
+**Answer:** [naive_ddp.py](cs336_systems/naive_ddp.py) implements per-parameter gradient averaging after backward and before the optimizer step using `dist.all_reduce(..., op=dist.ReduceOp.SUM)` followed by division by the world size.
+
+Verified locally on 2026-12-10 with two Gloo/CPU processes. Both ranks start from the same seeded `Linear(10, 20) → ReLU → Linear(20, 5)` model and identical random global data. The global batch of 20 examples is split into disjoint batches of 10; each rank uses mean MSE loss and SGD with learning rate 0.1. Each rank also trains an independent reference model from identical initial weights on the full global batch.
+
+After each of five training steps, every parameter on both ranks passed `torch.testing.assert_close()` against its reference parameter using the default tolerances. The script exited with code 0. The reference loss decreased from 1.0296 to 0.9405; equality of model weights, rather than local losses, is the correctness check.
+
+Reproduce from the assignment directory:
+
+```bash
+uv run python -m cs336_systems.naive_ddp
+```
+
+Validation used `.venv/bin/python -m cs336_systems.naive_ddp` with a 30-second timeout. GPU execution and XL-model performance are not covered by this check; those remain for `naive_ddp_benchmarking`.
 
 ---
 
