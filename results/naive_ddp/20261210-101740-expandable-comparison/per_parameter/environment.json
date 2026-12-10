@@ -1,0 +1,40 @@
+{
+  "host": "xr-alogo-dev-10-199-197-65.v-bj-5.vivo.lan",
+  "python": "3.12.12",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "nccl": [
+    2,
+    21,
+    5
+  ],
+  "gpus": [
+    "NVIDIA GeForce RTX 4090 D",
+    "NVIDIA GeForce RTX 4090 D"
+  ],
+  "bf16_supported": true,
+  "source_sha256": {
+    "benchmark.py": "f0e824ffe48b0df09ce49b0e585b625f1ec9d7eb2f9b7cdbc3506b84a2449e23",
+    "cs336_systems/benchmark_naive_ddp.py": "1200d72a7f3bebfa3550c02746fee016e3318a39c5bd5bea7f5e20c2b3d0c62e",
+    "cs336_systems/naive_ddp.py": "0516ccf2d74f9c82c5004acb32a4623c5a35bfd6126012230ce3ef853887f33b",
+    "cs336-basics/cs336_basics/model.py": "3d4120af176fecb42fef493d56ad39613ef3e07869df2117d882e60d891760ff",
+    "cs336-basics/cs336_basics/nn_utils.py": "ea01bbfa93ac7923054eb5e78534a4521826f73872be6db133fb7d27bf9bacb4",
+    "cs336-basics/cs336_basics/optimizer.py": "40f6817e2b83ab2f81a1dbac0371bc2224fbaf10e245fb5ffed1802627d53019"
+  },
+  "command": "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python -m cs336_systems.benchmark_naive_ddp",
+  "precision": "bfloat16 parameters, gradients, and Adam moments",
+  "global_batch_size": 4,
+  "local_batch_size": 2,
+  "context_length": 512,
+  "warmup_iterations": 5,
+  "measured_iterations": 10,
+  "world_size": 2,
+  "model": "xl",
+  "parameter_count": 1998235200,
+  "gradient_communication": "per_parameter",
+  "statistic": "Mean over steps of maximum rank duration; communication and total measured separately",
+  "started_utc": "2026-12-10T10:18:25.827358+00:00",
+  "allocator": "expandable_segments:True",
+  "exit_code": 0,
+  "finished_utc": "2026-12-10T10:19:10.132212+00:00"
+}

@@ -1,0 +1,2 @@
+Step: 918.199 ms
+Communication: 570.077 ms (62.1%)

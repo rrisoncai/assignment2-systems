@@ -1,0 +1,29 @@
+W1210 18:19:04.575000 1278763 .venv/lib/python3.12/site-packages/torch/multiprocessing/spawn.py:169] Terminating process 1280640 via signal SIGTERM
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/cs336_systems/benchmark_naive_ddp.py", line 133, in <module>
+    main()
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/cs336_systems/benchmark_naive_ddp.py", line 124, in main
+    mp.spawn(
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/.venv/lib/python3.12/site-packages/torch/multiprocessing/spawn.py", line 340, in spawn
+    return start_processes(fn, args, nprocs, join, daemon, start_method="spawn")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/.venv/lib/python3.12/site-packages/torch/multiprocessing/spawn.py", line 296, in start_processes
+    while not context.join():
+              ^^^^^^^^^^^^^^
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/.venv/lib/python3.12/site-packages/torch/multiprocessing/spawn.py", line 215, in join
+    raise ProcessRaisedException(msg, error_index, failed_process.pid)
+torch.multiprocessing.spawn.ProcessRaisedException: 
+
+-- Process 0 terminated with the following error:
+Traceback (most recent call last):
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/.venv/lib/python3.12/site-packages/torch/multiprocessing/spawn.py", line 90, in _wrap
+    fn(i, *args)
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/cs336_systems/benchmark_naive_ddp.py", line 76, in benchmark
+    average_gradients_flat(model, world_size)
+  File "/home/alogo/caixiaodong/cs336/assignment2-systems/cs336_systems/benchmark_naive_ddp.py", line 41, in average_gradients_flat
+    flat = torch.cat([g.reshape(-1) for g in grads])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 3.72 GiB. GPU 0 has a total capacity of 23.64 GiB of which 1.75 GiB is free. Including non-PyTorch memory, this process has 21.88 GiB memory in use. Of the allocated memory 15.06 GiB is allocated by PyTorch, and 6.28 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+

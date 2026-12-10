@@ -19,7 +19,7 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 2.1   | [distributed_communication_single_node](#problem-distributed_communication_single_node-5-points) | 5 | 26 | CPU + 2/4 GPU done; 6 GPU pending |
 | 2.2   | [naive_ddp](#problem-naive_ddp-5-points) | 5 | 27 | ✅ done; verified on 2 CPU ranks |
 | 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | ✅ done; 2 GPU BF16 baseline |
-| 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | TODO |
+| 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | ✅ done; 2 GPU BF16 comparison |
 | 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | TODO |
 | 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | TODO |
 | 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | TODO |
@@ -638,10 +638,22 @@ Artifacts: [BF16 summary](results/naive_ddp/20261210-094604-remote-bf16/results.
 
 | Setting | Time / iter (ms) | Comm time (ms) |
 |---------|-----------------:|---------------:|
-| per-parameter all-reduce |  |  |
-| flattened single all-reduce |  |  |
+| per-parameter all-reduce (BF16, expandable allocator) | 897.804 | 546.040 |
+| flattened single all-reduce (BF16, expandable allocator) | 918.199 | 570.077 |
 
-**Answer:**
+**Answer:** In this paired comparison, flattening increased step time by 2.3% and gradient-synchronization time by 4.4%, so it did not improve performance on these GPUs. The flattened helper's timed region includes allocation/concatenation, one SUM all-reduce, division, and copying values back; these measurements do not isolate the cost of packing/copying from communication or establish statistical significance.
+
+Measured on 2026-12-10 using the same two RTX 4090 D GPUs (0 and 1), XL model, BF16 parameters/gradients/Adam moments, global batch 4, context length 512, AdamW defaults, 5 warmup steps, and 10 measured steps as the naive DDP baseline. Both runs set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `OMP_NUM_THREADS=1`, and `MKL_NUM_THREADS=1`. Each metric is the mean over iterations of the maximum rank duration. Communication fractions were 60.8% for per-parameter reduction and 62.1% for flattened reduction. The per-parameter baseline was rerun with the matching allocator setting; its earlier default-allocator result remains recorded in the preceding section.
+
+The first flattened attempt with the default allocator failed during warmup when `torch.cat()` requested a 3.72 GiB gradient buffer (15.06 GiB allocated by PyTorch and 6.28 GiB reserved but unallocated at failure). Enabling expandable segments allowed both versions to complete with exit code 0 without changing their training code, and GPU memory was released afterward. Before benchmarking, a temporary two-process Gloo/CPU test substituted the flattened helper into the toy training check: every parameter matched the full-batch reference after all five steps, with exactly one all-reduce per step. BF16 XL numerical correctness was not checked; these are single runs on a shared server.
+
+Run the current flattened version from the assignment directory:
+
+```bash
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python -m cs336_systems.benchmark_naive_ddp
+```
+
+Artifacts: [comparison](results/naive_ddp/20261210-101740-expandable-comparison/comparison.json), [flattened output](results/naive_ddp/20261210-101740-expandable-comparison/flat/run.txt), [flattened environment](results/naive_ddp/20261210-101740-expandable-comparison/flat/environment.json), [flattened source](results/naive_ddp/20261210-101740-expandable-comparison/flat/benchmark_naive_ddp.py), [per-parameter output](results/naive_ddp/20261210-101740-expandable-comparison/per_parameter/run.txt), [per-parameter environment](results/naive_ddp/20261210-101740-expandable-comparison/per_parameter/environment.json), [per-parameter source](results/naive_ddp/20261210-101740-expandable-comparison/per_parameter/benchmark_naive_ddp.py), and [default-allocator OOM](results/naive_ddp/20261210-101544-remote-flat-bf16/run.txt).
 
 ---
 

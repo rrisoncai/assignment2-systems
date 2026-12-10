@@ -32,6 +32,21 @@ GLOBAL_BATCH_SIZE = 4
 WARMUP_ITERS = 5
 BENCH_ITERS = 10
 
+def average_gradients_flat(model, world_size):
+    grads = []
+    for param in model.parameters():
+        if param.grad is not None:
+            grads.append(param.grad)
+
+    flat = torch.cat([g.reshape(-1) for g in grads])
+    dist.all_reduce(flat, op=dist.ReduceOp.SUM)
+    flat.div_(world_size)
+
+    offset = 0
+    for g in grads:
+        size = g.numel()
+        g.copy_(flat[offset : offset + size].view_as(g))
+        offset += size
 
 def benchmark(rank, world_size):
     assert GLOBAL_BATCH_SIZE % world_size == 0
@@ -58,7 +73,7 @@ def benchmark(rank, world_size):
             logits = model(local_x)
             loss = cross_entropy(logits.reshape(-1, VOCAB_SIZE), local_y.reshape(-1))
             loss.backward()
-            average_gradients(model, world_size)
+            average_gradients_flat(model, world_size)
             optim.step()
 
         dist.barrier()
@@ -74,7 +89,7 @@ def benchmark(rank, world_size):
             loss.backward()
             torch.cuda.synchronize()
             comm_start = time.perf_counter()
-            average_gradients(model, world_size)
+            average_gradients_flat(model, world_size)
             torch.cuda.synchronize()
             comm_end = time.perf_counter()
             optim.step()

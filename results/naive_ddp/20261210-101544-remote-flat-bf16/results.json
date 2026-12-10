@@ -1,0 +1,6 @@
+{
+  "status": "oom",
+  "failed_phase": "warmup gradient concatenation",
+  "requested_allocation_gib": 3.72,
+  "timings_collected": false
+}

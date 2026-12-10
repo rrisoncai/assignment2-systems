@@ -1,0 +1,16 @@
+{
+  "flat": {
+    "status": "ok",
+    "step_ms": 918.199,
+    "communication_ms": 570.077,
+    "communication_percent": 62.1
+  },
+  "per_parameter": {
+    "status": "ok",
+    "step_ms": 897.804,
+    "communication_ms": 546.04,
+    "communication_percent": 60.8
+  },
+  "step_speedup": 0.9777880394119358,
+  "communication_speedup": 0.9578355204647793
+}
