@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "step_ms": 802.866,
+  "per_parameter_baseline_ms": 897.804,
+  "flat_baseline_ms": 918.199,
+  "speedup_vs_per_parameter": 1.118248873411005,
+  "speedup_vs_flat": 1.1436516180782348,
+  "profiler_overlap_verified": false,
+  "numerical_training_checks": "CPU toy correctness tested separately; BF16 XL numerical correctness not checked"
+}

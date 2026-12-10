@@ -21,7 +21,7 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | ✅ done; 2 GPU BF16 baseline |
 | 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | ✅ done; 2 GPU BF16 comparison |
 | 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | ✅ done; 5 CPU test runs passed |
-| 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | TODO |
+| 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | (a) timed; (b) Nsight pending |
 | 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | TODO |
 | 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | TODO |
 | 2.4   | [communication_accounting](#problem-communication_accounting-10-points) | 10 | 32 | TODO |
@@ -678,11 +678,19 @@ On 2026-12-10, `.venv/bin/python -m pytest tests/test_ddp_individual_parameters.
 
 | Setting | Time / iter (ms) |
 |---------|-----------------:|
-| naive per-parameter |  |
-| flattened |  |
-| overlapped per-parameter |  |
+| naive per-parameter | 897.804 |
+| flattened | 918.199 |
+| overlapped per-parameter | 802.866 |
 
-**Answer:**
+**Answer:** Asynchronous per-parameter reduction lowered measured step time by 10.6% relative to naive per-parameter reduction (1.12× speedup) and by 12.6% relative to the flattened version (1.14× speedup). These single runs on a shared server show the observed performance difference; a profiler trace is still required to demonstrate actual compute/communication overlap.
+
+[benchmark_ddp_overlap.py](cs336_systems/benchmark_ddp_overlap.py) ran on 2026-12-10 with the same XL model, two RTX 4090 D GPUs (0 and 1), BF16 parameters/gradients/Adam moments, global batch 4, context length 512, AdamW defaults, 5 warmups, and 10 measured iterations as the preceding expandable-allocator comparison. It wraps the model in `DDPIndividualParameters`, launches reductions from post-accumulation hooks, and calls `finish_gradient_synchronization()` before the optimizer step. The timer includes the full training step and ends after CUDA synchronization; it does not introduce a separate synchronized communication timing region after backward. The reported value is the mean over iterations of the maximum rank duration. The run exited with code 0 and released GPU memory; BF16 XL numerical correctness was not checked.
+
+```bash
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python -m cs336_systems.benchmark_ddp_overlap
+```
+
+Artifacts: [result and comparison](results/ddp_overlap/20261210-104035-remote-bf16/results.json), [raw output](results/ddp_overlap/20261210-104035-remote-bf16/run.txt), [environment and source hashes](results/ddp_overlap/20261210-104035-remote-bf16/environment.json), [measured benchmark](results/ddp_overlap/20261210-104035-remote-bf16/benchmark_ddp_overlap.py), and [measured DDP class](results/ddp_overlap/20261210-104035-remote-bf16/ddp_individual_parameters.py).
 
 ### (b)
 > Use Nsight to compare the initial DDP and the overlapping DDP traces.
@@ -692,7 +700,7 @@ On 2026-12-10, `.venv/bin/python -m pytest tests/test_ddp_individual_parameters.
 <!-- ![naive ddp trace](./figures/nsys_naive_ddp.png) -->
 <!-- ![overlap ddp trace](./figures/nsys_overlap_ddp.png) -->
 
-**Answer:**
+**Answer:** Pending: capture and compare the naive and overlapped Nsight traces. Timing results alone do not verify GPU overlap.
 
 ---
 
