@@ -1,0 +1,36 @@
+{
+  "host": "xr-alogo-dev-10-199-197-65.v-bj-5.vivo.lan",
+  "python": "3.12.12",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "nccl": [
+    2,
+    21,
+    5
+  ],
+  "gpus": [
+    "NVIDIA GeForce RTX 4090 D",
+    "NVIDIA GeForce RTX 4090 D"
+  ],
+  "source_sha256": {
+    "cs336_systems/benchmark_naive_ddp.py": "4d4fe8b735fd5684bf08494d803843acad9de2a7dfc5aa6c933c8ea0aa7e2829",
+    "cs336_systems/naive_ddp.py": "0516ccf2d74f9c82c5004acb32a4623c5a35bfd6126012230ce3ef853887f33b",
+    "benchmark.py": "f0e824ffe48b0df09ce49b0e585b625f1ec9d7eb2f9b7cdbc3506b84a2449e23",
+    "cs336-basics/cs336_basics/model.py": "3d4120af176fecb42fef493d56ad39613ef3e07869df2117d882e60d891760ff",
+    "cs336-basics/cs336_basics/nn_utils.py": "ea01bbfa93ac7923054eb5e78534a4521826f73872be6db133fb7d27bf9bacb4",
+    "cs336-basics/cs336_basics/optimizer.py": "40f6817e2b83ab2f81a1dbac0371bc2224fbaf10e245fb5ffed1802627d53019"
+  },
+  "cuda_visible_devices": "0,1",
+  "omp_num_threads": "1",
+  "mkl_num_threads": "1",
+  "command": "CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python -m cs336_systems.benchmark_naive_ddp",
+  "started_utc": "2026-12-10T09:39:20.037888+00:00",
+  "exit_code": 1,
+  "finished_utc": "2026-12-10T09:39:49.734019+00:00",
+  "status": "oom",
+  "failed_phase": "warmup optimizer.step",
+  "timings_collected": false,
+  "parameter_count": 1998235200,
+  "fp32_parameters_gradients_adam_moments_gib": 29.77602481842041,
+  "gpu_memory_released": true
+}

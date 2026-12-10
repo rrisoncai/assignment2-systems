@@ -1,0 +1,8 @@
+{
+  "status": "ok",
+  "step_ms": 909.441,
+  "communication_ms": 557.529,
+  "communication_percent": 61.3,
+  "gpu_memory_released": true,
+  "numerical_training_checks": "Not included in the measured script"
+}

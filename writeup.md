@@ -18,7 +18,7 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 1.3.2 | [flash_benchmarking](#problem-flash_benchmarking-5-points) | 5 | 21 | ✅ local sweep; H100 pending |
 | 2.1   | [distributed_communication_single_node](#problem-distributed_communication_single_node-5-points) | 5 | 26 | CPU + 2/4 GPU done; 6 GPU pending |
 | 2.2   | [naive_ddp](#problem-naive_ddp-5-points) | 5 | 27 | ✅ done; verified on 2 CPU ranks |
-| 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | TODO |
+| 2.2   | [naive_ddp_benchmarking](#problem-naive_ddp_benchmarking-3-points) | 3 | 27 | ✅ done; 2 GPU BF16 baseline |
 | 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | TODO |
 | 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | TODO |
 | 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | TODO |
@@ -612,9 +612,21 @@ Validation used `.venv/bin/python -m cs336_systems.naive_ddp` with a 30-second t
 
 | Setting | Time / iter (ms) | Comm time (ms) | Comm fraction |
 |---------|-----------------:|---------------:|--------------:|
-| naive DDP (per-parameter all-reduce) |  |  |  |
+| naive DDP (per-parameter all-reduce, BF16) | 909.441 | 557.529 | 61.3% |
 
-**Answer:**
+**Answer:** [benchmark_naive_ddp.py](cs336_systems/benchmark_naive_ddp.py) was run on 2026-12-10 with two RTX 4090 D GPUs (remote GPUs 0 and 1, PCIe without NVLink), PyTorch 2.6.0+cu124, CUDA 12.4, and NCCL 2.21.5. The XL model uses 48 layers, `d_model=1600`, `d_ff=6400`, 25 heads, vocabulary size 10,000, context length 512, and 1,998,235,200 parameters. Global batch size is 4 (2 examples per rank), with identical initial weights and rank-specific random token batches reused across iterations. The model parameters, gradients, and AdamW moments use BF16; AdamW uses the implementation's defaults (`lr=0.001`, betas `(0.9, 0.999)`, epsilon `1e-8`, weight decay `0.01`).
+
+The benchmark performs 5 warmup steps and 10 measured steps, with `OMP_NUM_THREADS=1` and `MKL_NUM_THREADS=1`. Total step time includes gradient clearing, forward, loss, backward, gradient averaging, and the optimizer step. CUDA synchronization brackets the gradient-averaging interval and completes the optimizer work before stopping the total timer. Communication time includes per-parameter SUM all-reduces, division by world size, and synchronization/waiting. Timings are gathered after measurement; for each metric, the maximum rank duration per iteration is averaged over the 10 iterations. Gradient communication accounts for 61.3% of the measured step time, providing the baseline for the flattened-gradient comparison.
+
+The original FP32 run exhausted GPU memory during the warmup optimizer step and produced no timings. FP32 parameters, gradients, and two Adam moments alone require approximately 29.78 GiB per GPU, exceeding the available memory; BF16 reduces that storage to approximately 14.89 GiB. The BF16 run completed with exit code 0 and released both GPUs. This is a single timing run on a shared server; numerical correctness and convergence of BF16 XL training were not checked, and these timings should be compared against runs using the same precision and configuration.
+
+Reproduce on the remote server from the assignment directory:
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python -m cs336_systems.benchmark_naive_ddp
+```
+
+Artifacts: [BF16 summary](results/naive_ddp/20261210-094604-remote-bf16/results.json), [BF16 raw output](results/naive_ddp/20261210-094604-remote-bf16/run.txt), [environment and source hashes](results/naive_ddp/20261210-094604-remote-bf16/environment.json), [measured source](results/naive_ddp/20261210-094604-remote-bf16/benchmark_naive_ddp.py), and [FP32 OOM log](results/naive_ddp/20261210-093904-remote/run.txt).
 
 ---
 
