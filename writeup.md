@@ -23,9 +23,9 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | ✅ done; 5 CPU test runs passed |
 | 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | ✅ timed; Nsight overlap measured; screenshots waived |
 | 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | ✅ done; 5 CPU test runs passed |
-| 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | (a) 2 GPU BF16 sweep done; (b) pending |
-| 2.4   | [communication_accounting](#problem-communication_accounting-10-points) | 10 | 32 | TODO |
-| 3     | [optimizer_state_sharding](#problem-optimizer_state_sharding-15-points) | 15 | 34 | TODO |
+| 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | ✅ done; 2 GPU BF16 sweep and overhead model |
+| 2.4   | [communication_accounting](#problem-communication_accounting-10-points) | 10 | 32 | ✅ calculations done; batch and sharding assumptions stated |
+| 3     | [optimizer_state_sharding](#problem-optimizer_state_sharding-15-points) | 15 | 34 | Starter and adapter ready; implementation TODO |
 | 3     | [optimizer_state_sharding_accounting](#problem-optimizer_state_sharding_accounting-5-points) | 5 | 34 | TODO |
 
 Hardware used: NVIDIA GeForce RTX 4090 D (24 GB; up to 4 GPUs on one PCIe switch, no NVLink) unless noted; some local runs on an RTX 4080 (16 GB). Model sizes (Table 1), vocab 10,000, batch size 4:
@@ -757,14 +757,33 @@ Measured on 2026-12-11 using GPUs 0 and 1 (RTX 4090 D, 24 GB each, PCIe `PIX` to
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 uv run python -m cs336_systems.benchmark_ddp_overlap --bucket-size-mb 100
 ```
 
-Repeat with `1`, `10`, and `1000`, or omit the option for the baseline. Artifacts: [summary CSV](results/ddp_bucketed/20261211-094340-remote-bf16/summary.csv), [per-rank timings and bucket layouts](results/ddp_bucketed/20261211-094340-remote-bf16/results.json), [environment, exact commands, and source hashes](results/ddp_bucketed/20261211-094340-remote-bf16/environment.json), and [source snapshot](results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336_systems/benchmark_ddp_overlap.py). Raw logs and hardware snapshots are in the same result directory. Part (b) remains to be derived.
+Repeat with `1`, `10`, and `1000`, or omit the option for the baseline. Artifacts: [summary CSV](results/ddp_bucketed/20261211-094340-remote-bf16/summary.csv), [per-rank timings and bucket layouts](results/ddp_bucketed/20261211-094340-remote-bf16/results.json), [environment, exact commands, and source hashes](results/ddp_bucketed/20261211-094340-remote-bf16/environment.json), and [source snapshot](results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336_systems/benchmark_ddp_overlap.py). Raw logs and hardware snapshots are in the same result directory.
 
 ### (b)
 > Assuming per-bucket compute time equals per-bucket communication time, model DDP communication overhead (time after backward) as a function of total parameter bytes `s`, all-reduce bandwidth `w`, per-call overhead `o`, and number of buckets `n_b`. Then derive the optimal bucket size.
 >
 > Deliverable: Equation for DDP overhead, and an equation for the optimal bucket size.
 
-**Answer:**
+**Answer:** Let each of the $n_b$ equal-sized buckets contain $b=s/n_b$ bytes. Use an idealized pipeline in which each bucket's gradient computation takes $b/w$ seconds, matching its bandwidth-dependent transfer time, and each communication call adds $o$ seconds of exposed overhead. Thus the equal-time assumption applies to bulk transfer, with call overhead accounted for separately; $w$ is treated as constant across bucket sizes.
+
+The first communication starts after the first bucket's gradients are computed. Since each reduction takes $b/w+o$, the communication stream finishes at $b/w+n_b(b/w+o)$, while backward alone finishes at $n_b b/w$. Their difference is the exposed communication overhead:
+
+$$
+T_{\mathrm{overhead}}(n_b)
+=n_b o+\frac{s}{n_b w}.
+$$
+
+The first term penalizes many small calls; the second is the final bucket's transfer that cannot overlap backward. Treating $n_b$ as continuous, for $s,w,o>0$:
+
+$$
+\frac{dT}{dn_b}=o-\frac{s}{w n_b^2}=0
+\quad\Longrightarrow\quad
+n_b^*=\sqrt{\frac{s}{wo}},
+\qquad
+b^*=\frac{s}{n_b^*}=\sqrt{swo}\ \text{bytes}.
+$$
+
+The second derivative $2s/(w n_b^3)>0$ confirms a minimum. Enforce $n_b\geq1$ (so the continuous optimal size is $\min(s,\sqrt{swo})$), then evaluate the neighboring feasible integer bucket counts. If $o=0$, this idealized model favors the smallest feasible buckets. Actual buckets must respect whole-parameter boundaries, and bandwidth, copy costs, and gradient-ready times need not be uniform, so this model explains the tradeoff rather than predicting the measured 100 MB optimum exactly.
 
 ---
 
@@ -777,28 +796,102 @@ Repeat with `1`, `10`, and `1000`, or omit the option for the baseline. Artifact
 >
 > Deliverable: Your calculations and a one-sentence response.
 
-**Answer:**
+**Answer:** Let $D=16{,}384$, $F=53{,}248$, $L=126$, and $B$ be the number of tokens processed in the unsharded batch (number of sequences times sequence length). Ignore biases, matching the handout's two-matrix FFN model, and assume Adam with two FP32 moment tensors. Use decimal units: $1\ \mathrm{GB}=10^9$ bytes and $1\ \mathrm{TB}=10^{12}$ bytes. The question does not specify $B$, so activation memory and the final device count remain functions of $B$.
+
+Each block has $DF+FD=2DF$ parameters, giving
+
+$$
+P=2LDF=219{,}848{,}638{,}464\quad(219.849\text{ billion parameters}).
+$$
+
+| Persistent state | Bytes per parameter | Total (GB) |
+|------------------|--------------------:|-----------:|
+| FP32 master weights | 4 | 879.395 |
+| FP32 accumulated gradients | 4 | 879.395 |
+| FP32 Adam first and second moments | 8 | 1,758.789 |
+| **Total** | **16** | **3,517.578** |
+
+Thus $M_{\mathrm{state}}=16P=3{,}517{,}578{,}215{,}424$ bytes, or 3.518 TB (3,276 GiB).
+
+For backward, each block needs the inputs to its two linear layers: $X\in\mathbb{R}^{B\times D}$ and $H\in\mathbb{R}^{B\times F}$. These are used to compute the two weight gradients, as shown in the [Scaling Book's simplified forward/backward algorithm](https://jax-ml.github.io/scaling-book/training/#what-do-we-mean-by-scaling). Without activation checkpointing, retaining these BF16 tensors across all blocks costs
+
+$$
+M_{\mathrm{activations}}(B)=2LB(D+F)
+=17{,}547{,}264B\ \text{bytes}
+=0.017547264B\ \text{GB}.
+$$
+
+The first linear layer's input is the preceding block's output, so it is counted once, not as two independent saved tensors. Here "saved for backward" means retained activations, not memory savings from checkpointing.
+
+The capacity-equivalent number of 80 GB H100s is therefore
+
+$$
+N_{80}(B)=\left\lceil\frac{3{,}517{,}578{,}215{,}424+17{,}547{,}264B}{80\times10^9}\right\rceil.
+$$
+
+For illustration only, using 4 sequences of 512 tokens gives $B=2048$: saved activations occupy 35.937 GB, the total is 3,553.515 GB, and $\lceil44.419\rceil=45$ GPUs worth of memory. Persistent state alone occupies 43.970 such GPUs' capacity, rounding up to 44.
+
+In one sentence: the requested state consumes 3.518 TB plus 17.547 MB of saved BF16 activations per token, equivalent to 45 H100 80 GB GPUs for the illustrative 2,048-token batch. This is the requested tensor-storage accounting, not a runnable GPU-count guarantee: additional BF16 weight copies, temporary gradient/communication buffers, kernel workspaces, and allocator overhead are excluded.
 
 ### (b)
 > With master weights, optimizer state, gradients, and half of activations sharded across N_FSDP devices, write an expression for per-device memory. What N_FSDP is needed to fit within 1 TPU v5p (95 GB)?
 >
 > Deliverable: Your calculations and a one-sentence response.
 
-**Answer:**
+**Answer:** Write $S=16P$ for persistent state and $A(B)=2LB(D+F)$ for saved activations. Interpreting "half" as half of the activation **bytes**, with fixed global token count $B$, the per-device memory is
+
+$$
+M(N,B)=\frac{S+A(B)/2}{N}+\frac{A(B)}{2}.
+$$
+
+The replicated half is a memory floor. For $A(B)/2<95\times10^9$, the smallest integer satisfying the strict capacity bound is
+
+$$
+N_{\min}(B)=\left\lfloor\frac{S+A(B)/2}{95\times10^9-A(B)/2}\right\rfloor+1.
+$$
+
+If the denominator is nonpositive, no finite $N$ suffices. For the illustrative $B=2048$, $A/2=17.968398336$ GB, giving $M(45)=96.536$ GB and $M(46)=94.828$ GB: **46 devices** are required under this accounting model.
+
+The handout's alternative wording "every second layer" needs care because the two saved tensors have different widths. More generally, if $A_s$ bytes are sharded and $A_r$ replicated, use $M=(S+A_s)/N+A_r$. Sharding the $B\times D$ inputs but replicating the $B\times F$ intermediates gives $A_s=2LBD$, $A_r=2LBF$ and **53 devices** at $B=2048$; reversing those choices gives **41**. Thus 46 is the literal half-bytes answer, not a claim that either alternating-tensor layout occupies equal bytes. Temporary storage remains excluded as in (a).
 
 ### (c)
 > Forward pass only. W_ici = 2 · 9 · 10¹⁰, C = 4.6 · 10¹⁴ FLOP/s, M_X = 2, M_Y = 1, X = 16 (FSDP), Y = 4 (TP). At what per-device batch size is the model compute bound? What is the overall batch size?
 >
 > Deliverable: Your calculations and a one-sentence response.
 
-**Answer:**
+**Answer:** For the fixed $N=XY=64$ device mesh, use the [Scaling Book's mixed FSDP/TP forward-pass model](https://jax-ml.github.io/scaling-book/training/#combining-fsdp-and-tensor-parallelism), with BF16 communication and ideal overlap between the two communication axes:
+
+$$
+T_{\mathrm{compute}}=\frac{4BDF}{XYC},\qquad
+T_{\mathrm{FSDP}}=\frac{4DF}{YW_{\mathrm{ici}}M_X},\qquad
+T_{\mathrm{TP}}=\frac{4BD}{XW_{\mathrm{ici}}M_Y}.
+$$
+
+These times are per block; multiplying all three by $L$ does not change the boundary. Requiring $T_{\mathrm{compute}}>\max(T_{\mathrm{FSDP}},T_{\mathrm{TP}})$ gives
+
+$$
+\frac{B}{X}>\frac{C}{W_{\mathrm{ici}}M_X},\qquad
+Y<\frac{FM_YW_{\mathrm{ici}}}{C}.
+$$
+
+Here $\alpha=C/W_{\mathrm{ici}}=2555.5556$, and the TP condition holds because $4<20.8362$. Therefore
+
+$$
+B>\frac{16\times2555.5556}{2}=20{,}444.4444\ \text{tokens},
+\qquad
+\frac{B}{XY}>319.4444\ \text{tokens per device}.
+$$
+
+Rounding the amortized per-device count up to **320 tokens** gives a global batch of **20,480 tokens**. Each four-device TP group processes the same **1,280 token positions**, with features split across its devices: $B/X$ and $B/(XY)$ are different quantities. If only divisibility by the 16 FSDP groups is required, the smallest integer choice is $B=20{,}448$ (1,278 positions per TP group, or 319.5 amortized tokens/device); at 20,432 tokens, compute still takes less time than FSDP communication. These are ideal bandwidth-model boundaries, not measured TPU throughput or memory-fit guarantees, and they use the stipulated fixed split rather than an optimized continuous choice of $X,Y$.
 
 ### (d)
 > What other tricks can reduce the overall batch size while retaining high throughput?
 >
 > Deliverable: A one-paragraph response, backed by references and/or equations.
 
-**Answer:**
+**Answer:** At fixed device count, shifting devices from FSDP to tensor parallelism reduces $X$ and hence the global batch floor $B>X\alpha/M_X$, provided TP still satisfies $Y<FM_Y/\alpha$; assigning more physical mesh bandwidth to the limiting collective has the same effect. [Mixed FSDP/TP analysis](https://jax-ml.github.io/scaling-book/training/#combining-fsdp-and-tensor-parallelism). Pipeline parallelism can replace some batch-axis parallelism, but its idle time must be controlled: with $p$ stages, $m$ microbatches and $v$ interleaved chunks, the simple bubble-to-useful-work ratio is $(p-1)/(vm)$, so interleaving can improve utilization without merely increasing the global batch. Communication prefetching and asynchronous overlap help approach the ideal bound. Gradient accumulation alone reduces microbatch memory, not the effective batch per optimizer update, so it is not a solution to the small-global-batch objective. [Ultra-Scale Playbook: accumulation and pipeline schedules](https://nanotron-ultrascale-playbook.static.hf.space/index.html).
+
+Reproduce the numerical calculations with `python scripts/communication_accounting.py`. The script checks both sides of the memory and compute/communication boundaries; it performs arithmetic only and allocates no model tensors.
 
 ---
 
@@ -810,7 +903,7 @@ Repeat with `1`, `10`, and `1000`, or omit the option for the baseline. Artifact
 >
 > Deliverable: Implement `adapters.get_sharded_optimizer`; pass `uv run pytest tests/test_sharded_optimizer.py` (run ~5 times).
 
-**Answer:**
+**Answer:** [sharded_optimizer.py](cs336_systems/sharded_optimizer.py) contains the starter interface and implementation notes, and `get_sharded_optimizer` is connected to it. The optimizer logic remains to be implemented; collecting the two assignment tests is not a correctness pass.
 
 ---
 
