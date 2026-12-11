@@ -22,8 +22,8 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 2.3.1 | [minimal_ddp_flat_benchmarking](#problem-minimal_ddp_flat_benchmarking-2-points) | 2 | 28 | ✅ done; 2 GPU BF16 comparison |
 | 2.3.2 | [ddp_overlap_individual_parameters](#problem-ddp_overlap_individual_parameters-5-points) | 5 | 29 | ✅ done; 5 CPU test runs passed |
 | 2.3.2 | [ddp_overlap_individual_parameters_benchmarking](#problem-ddp_overlap_individual_parameters_benchmarking-1-point) | 1 | 30 | ✅ timed; Nsight overlap measured; screenshots waived |
-| 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | TODO |
-| 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | TODO |
+| 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | ✅ done; 5 CPU test runs passed |
+| 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | (a) 2 GPU BF16 sweep done; (b) pending |
 | 2.4   | [communication_accounting](#problem-communication_accounting-10-points) | 10 | 32 | TODO |
 | 3     | [optimizer_state_sharding](#problem-optimizer_state_sharding-15-points) | 15 | 34 | TODO |
 | 3     | [optimizer_state_sharding_accounting](#problem-optimizer_state_sharding_accounting-5-points) | 5 | 34 | TODO |
@@ -726,7 +726,9 @@ python scripts/analyze_ddp_overlap.py results/ddp_overlap/20261210-104907-nsys-2
 >
 > Deliverable: Implement `adapters.get_ddp_bucketed` (and optionally `ddp_bucketed_on_after_backward`, `ddp_bucketed_on_train_batch_start`); pass `pytest tests/test_ddp.py` (run ~5 times).
 
-**Answer:**
+**Answer:** [DDPBucketed](cs336_systems/ddp_bucketed.py) broadcasts parameters at initialization, groups unique trainable parameters in reverse order using decimal MB, and registers post-accumulation hooks. Each fully ready bucket is flattened and asynchronously SUM-reduced in a consistent bucket order across ranks. Before the optimizer step, synchronization waits for reductions, averages each buffer, copies its slices back to the gradients, and clears pending work; the batch-start adapter resets readiness counters.
+
+On 2026-12-11, five complete CPU/Gloo runs passed all six cases each (30 passes), covering three bucket limits, tied weights, frozen parameters, and five optimizer steps against the full-batch reference. CPU execution was explicitly selected with `CUDA_VISIBLE_DEVICES='' uv run pytest tests/test_ddp.py -q`. One additional attempt encountered a conflict on the test fixture's fixed port 12390 during process-group setup; after the port became free, four retry runs passed, in addition to the initial successful run.
 
 ---
 
@@ -737,14 +739,25 @@ python scripts/analyze_ddp_overlap.py results/ddp_overlap/20261210-104907-nsys-2
 >
 > Deliverable: Time per iteration for various bucket sizes; 3-4 sentence commentary.
 
-| Bucket size (MB) | Time / iter (ms) |
-|-----------------:|-----------------:|
-| 1 |  |
-| 10 |  |
-| 100 |  |
-| 1000 |  |
+| Bucket size (MB) | Reductions / step | Time / iter (ms) | Step-time standard deviation (ms) |
+|-----------------:|------------------:|-----------------:|----------------------------------:|
+| individual-parameter baseline | 435 | 806.043 | 5.188 |
+| 1 | 386 | 804.883 | 1.149 |
+| 10 | 339 | 795.814 | 1.443 |
+| 100 | 49 | 787.832 | 2.190 |
+| 1000 | 5 | 804.879 | 7.241 |
 
-**Answer:**
+**Answer:** The 100 MB setting was fastest in this sweep, reducing step time by 2.3% relative to the fresh individual-parameter overlap baseline; its 787.832 ms is also below the earlier naive 897.804 ms and flattened 918.199 ms runs, although those were measured the previous day. The modest benefit is consistent with this model's large tensors: individual BF16 matrices occupy 5.12, 20.48, or 32 MB, and parameters are never split, so the 1 MB and 10 MB limits still require 386 and 339 reductions. The rise at 1000 MB is consistent with delaying communication until larger buckets are ready and leaving less overlap, while concatenation and copying add work; this sweep alone does not isolate these causes. A larger local batch would provide more backward computation to overlap, and a model with smaller tensors or a faster interconnect would help test when reduced call overhead produces larger gains.
+
+Measured on 2026-12-11 using GPUs 0 and 1 (RTX 4090 D, 24 GB each, PCIe `PIX` topology), PyTorch 2.6.0+cu124 and NCCL 2.21.5. All five configurations use the same XL model (1,998,235,200 parameters), BF16 parameters/gradients/Adam moments, global batch 4, context 512, AdamW defaults, 5 warmup steps, 10 measured steps, and `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Runs were sequential in table order on a shared server; each used fresh worker processes and identical seeds. The timer covers the complete step, including bucket-state reset and optimizer work, and stops after CUDA synchronization. Each reported mean and population standard deviation uses the maximum rank duration for each iteration; these standard deviations describe within-run variation, not uncertainty across repeated benchmark runs.
+
+[benchmark_ddp_overlap.py](cs336_systems/benchmark_ddp_overlap.py) now accepts `--bucket-size-mb`; omitting it retains the individual-parameter baseline. The same source snapshot ran remotely in an isolated result directory, with local/remote SHA-256 hashes checked before execution. All runs exited with code 0, all final rank-0 losses were finite (6.1875), and GPUs 0 and 1 returned to 2 MiB allocated after the sweep. This is a timing result, not a full-batch BF16 XL numerical-equivalence or convergence check; correctness evidence above is from the CPU toy tests.
+
+```bash
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 uv run python -m cs336_systems.benchmark_ddp_overlap --bucket-size-mb 100
+```
+
+Repeat with `1`, `10`, and `1000`, or omit the option for the baseline. Artifacts: [summary CSV](results/ddp_bucketed/20261211-094340-remote-bf16/summary.csv), [per-rank timings and bucket layouts](results/ddp_bucketed/20261211-094340-remote-bf16/results.json), [environment, exact commands, and source hashes](results/ddp_bucketed/20261211-094340-remote-bf16/environment.json), and [source snapshot](results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336_systems/benchmark_ddp_overlap.py). Raw logs and hardware snapshots are in the same result directory. Part (b) remains to be derived.
 
 ### (b)
 > Assuming per-bucket compute time equals per-bucket communication time, model DDP communication overhead (time after backward) as a function of total parameter bytes `s`, all-reduce bandwidth `w`, per-call overhead `o`, and number of buckets `n_b`. Then derive the optimal bucket size.

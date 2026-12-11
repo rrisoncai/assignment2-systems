@@ -1,0 +1,45 @@
+{
+  "host": "xr-alogo-dev-10-199-197-65.v-bj-5.vivo.lan",
+  "python": "3.12.12",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "nccl": [
+    2,
+    21,
+    5
+  ],
+  "model_path": "/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336-basics/cs336_basics/model.py",
+  "source_sha256": {
+    "benchmark.py": "f0e824ffe48b0df09ce49b0e585b625f1ec9d7eb2f9b7cdbc3506b84a2449e23",
+    "cs336_systems/__init__.py": "5aa147fa196459ea7e80bffb47932cdf8f4f6b885a6a64d320c24f022dc56bef",
+    "cs336_systems/benchmark_ddp_overlap.py": "6aa1361f340006760342b90c39f5fa40752dc7300f0f6d73b8b5a92cfe6376f0",
+    "cs336_systems/benchmark_naive_ddp.py": "3bdc59fa8ffbf5bd29a33981cdc316fe14515fbbcb42bc13e164bd35c9c00d62",
+    "cs336_systems/naive_ddp.py": "0516ccf2d74f9c82c5004acb32a4623c5a35bfd6126012230ce3ef853887f33b",
+    "cs336_systems/ddp_individual_parameters.py": "691eb2874e16c05715b59c64c848bfa4d22f0dcca955e2b1acb268af890af608",
+    "cs336_systems/ddp_bucketed.py": "98c07fb0ddee82a92ee1c056ca4a99ef428efd9efc64d17e5527e6c58b049b66",
+    "cs336-basics/cs336_basics/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cs336-basics/cs336_basics/nn_utils.py": "ea01bbfa93ac7923054eb5e78534a4521826f73872be6db133fb7d27bf9bacb4",
+    "cs336-basics/cs336_basics/data.py": "196192056aa88bf20d222820911b3fb09b5b2a8b6a954b3dddaa920abff64a93",
+    "cs336-basics/cs336_basics/model.py": "3d4120af176fecb42fef493d56ad39613ef3e07869df2117d882e60d891760ff",
+    "cs336-basics/cs336_basics/optimizer.py": "40f6817e2b83ab2f81a1dbac0371bc2224fbaf10e245fb5ffed1802627d53019"
+  },
+  "timezone": "Asia/Singapore",
+  "captured_at": "2026-12-11T09:43:43.556085+08:00",
+  "env": {
+    "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+    "CUDA_VISIBLE_DEVICES": "0,1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "PYTHONUNBUFFERED": "1",
+    "PYTHONPATH": "/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source:/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336-basics"
+  },
+  "local_git_head": "d93892d045fee43a162e31d74bb64cd301475a9c",
+  "remote_source": "/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source",
+  "commands": {
+    "individual": "cd /home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 PYTHONPATH=/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source:/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336-basics timeout --signal=TERM --kill-after=30s 600s /home/alogo/caixiaodong/cs336/assignment2-systems/.venv/bin/python -m cs336_systems.benchmark_ddp_overlap",
+    "bucket_1": "cd /home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 PYTHONPATH=/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source:/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336-basics timeout --signal=TERM --kill-after=30s 600s /home/alogo/caixiaodong/cs336/assignment2-systems/.venv/bin/python -m cs336_systems.benchmark_ddp_overlap --bucket-size-mb 1",
+    "bucket_10": "cd /home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 PYTHONPATH=/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source:/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336-basics timeout --signal=TERM --kill-after=30s 600s /home/alogo/caixiaodong/cs336/assignment2-systems/.venv/bin/python -m cs336_systems.benchmark_ddp_overlap --bucket-size-mb 10",
+    "bucket_100": "cd /home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 PYTHONPATH=/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source:/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336-basics timeout --signal=TERM --kill-after=30s 600s /home/alogo/caixiaodong/cs336/assignment2-systems/.venv/bin/python -m cs336_systems.benchmark_ddp_overlap --bucket-size-mb 100",
+    "bucket_1000": "cd /home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 PYTHONPATH=/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source:/home/alogo/caixiaodong/cs336/assignment2-systems/results/ddp_bucketed/20261211-094340-remote-bf16/source/cs336-basics timeout --signal=TERM --kill-after=30s 600s /home/alogo/caixiaodong/cs336/assignment2-systems/.venv/bin/python -m cs336_systems.benchmark_ddp_overlap --bucket-size-mb 1000"
+  }
+}
