@@ -1,0 +1,92 @@
+[
+  {
+    "mode": "unsharded",
+    "step_ms": 780.2347771823406,
+    "std_ms": 1.2965276416226739,
+    "after_init": {
+      "peak_allocated_bytes": 3.996573184,
+      "allocated_bytes": 3.996573184,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 0.0,
+      "optimizer_state_bytes": 0.0,
+      "other_live_bytes": 0.000102784
+    },
+    "first_before_optimizer": {
+      "peak_allocated_bytes": 12.067485696,
+      "allocated_bytes": 8.030617088,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 0.0,
+      "other_live_bytes": 0.037676288
+    },
+    "first_after_optimizer": {
+      "peak_allocated_bytes": 16.183632384,
+      "allocated_bytes": 16.023632384,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 7.9929408,
+      "other_live_bytes": 0.037750784
+    },
+    "steady_before_optimizer": {
+      "peak_allocated_bytes": 20.060502016,
+      "allocated_bytes": 16.023633408,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 7.9929408,
+      "other_live_bytes": 0.037751808
+    },
+    "steady_after_optimizer": {
+      "peak_allocated_bytes": 20.060502016,
+      "allocated_bytes": 16.023633408,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 7.9929408,
+      "other_live_bytes": 0.037751808
+    }
+  },
+  {
+    "mode": "sharded",
+    "step_ms": 980.3651496767998,
+    "std_ms": 1.527116534645986,
+    "after_init": {
+      "peak_allocated_bytes": 3.996573184,
+      "allocated_bytes": 3.996573184,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 0.0,
+      "optimizer_state_bytes": 0.0,
+      "other_live_bytes": 0.000102784
+    },
+    "first_before_optimizer": {
+      "peak_allocated_bytes": 12.067485696,
+      "allocated_bytes": 8.030617088,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 0.0,
+      "other_live_bytes": 0.037676288
+    },
+    "first_after_optimizer": {
+      "peak_allocated_bytes": 12.200272384,
+      "allocated_bytes": 12.040272384,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 4.0095808,
+      "other_live_bytes": 0.037750784
+    },
+    "steady_before_optimizer": {
+      "peak_allocated_bytes": 16.077142016,
+      "allocated_bytes": 12.040273408,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 4.0095808,
+      "other_live_bytes": 0.037751808
+    },
+    "steady_after_optimizer": {
+      "peak_allocated_bytes": 16.077142016,
+      "allocated_bytes": 12.040273408,
+      "parameter_bytes": 3.9964704,
+      "gradient_bytes": 3.9964704,
+      "optimizer_state_bytes": 4.0095808,
+      "other_live_bytes": 0.037751808
+    }
+  }
+]

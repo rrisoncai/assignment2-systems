@@ -1,0 +1,3 @@
+PASS: added groups, initially empty rank, group learning rates, momentum state, full zero_grad, broadcasts
+PASS: BF16 custom AdamW matches unsharded reference exactly for 5 updates on both GPUs
+Empty-rank closure check: [{'rank': 0, 'closure_calls': 1, 'returned_loss': True}, {'rank': 1, 'closure_calls': 1, 'returned_loss': True}]

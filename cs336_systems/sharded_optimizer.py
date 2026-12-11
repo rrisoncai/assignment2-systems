@@ -8,31 +8,85 @@ Run after implementing:
 """
 
 from typing import Any
-
+import torch
 import torch.distributed as dist
 from torch.optim import Optimizer
 
 
 class ShardedOptimizer(Optimizer):
     def __init__(self, params, optimizer_cls: type[Optimizer], **kwargs: Any):
-        # TODO: Get rank/world size and initialize ownership bookkeeping.
-        # TODO: Call super().__init__(params, kwargs). It calls add_param_group(),
-        #       so initialize anything that method needs before calling super.
-        # TODO: Build the local optimizer from only this rank's parameter shards,
-        #       preserving group options. Handle a rank with no owned parameters.
-        # Keep all parameters in the wrapper's groups so inherited zero_grad()
-        # clears every model gradient, including parameters owned by other ranks.
-        raise NotImplementedError("Initialize parameter ownership and local optimizer")
+        self.world_size = dist.get_world_size()
+        self.rank = dist.get_rank()
+        self.param_to_rank = {}
+        self.rank_numel = [0] * self.world_size
+        self.optimizer_cls = optimizer_cls
+        self.optimizer_kwargs = dict(kwargs)
+
+        super().__init__(params, kwargs)
+
+        local_groups = []
+        for group in self.param_groups:
+            local_params = [
+                param for param in group["params"]
+                if self.param_to_rank[param] == self.rank
+            ]
+
+            if local_params:
+                local_group = dict(group)
+                local_group["params"] = local_params
+                local_groups.append(local_group)
+
+        self.local_optimizer = (
+            optimizer_cls(local_groups, **kwargs)
+            if local_groups else None
+        )
+
+
 
     def step(self, closure=None, **kwargs):
-        # TODO: Call the local optimizer's step with closure/kwargs and retain loss.
-        # TODO: Broadcast updated parameters from their owners in identical order
-        #       on every rank, then return the loss.
-        raise NotImplementedError("Update local parameters and broadcast them")
+        loss = None
+        if self.local_optimizer is not None:
+            loss = self.local_optimizer.step(closure=closure, **kwargs)
+        elif closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+
+        for param, owner in self.param_to_rank.items():
+            dist.broadcast(param.detach(), src=owner)
+
+        return loss
 
     def add_param_group(self, param_group: dict[str, Any]):
-        # TODO: Register the full group via super().add_param_group(param_group).
-        # TODO: Assign each unique parameter an owner deterministically, balancing
-        #       element counts. Preserve group options in each local shard.
-        # TODO: Support both initialization and groups added after initialization.
-        raise NotImplementedError("Register and shard a parameter group")
+        super().add_param_group(param_group)
+
+        for param in param_group["params"]:
+            if param in self.param_to_rank:
+                continue
+
+            owner = min(
+                range(self.world_size),
+                key=lambda r: self.rank_numel[r],
+            )
+            self.param_to_rank[param] = owner
+            self.rank_numel[owner] += param.numel()
+
+        if not hasattr(self, "local_optimizer"):
+            return
+
+        local_params = [
+            param for param in param_group["params"]
+            if self.param_to_rank[param] == self.rank
+        ]
+
+        if not local_params:
+            return
+
+        local_group = dict(param_group)
+        local_group["params"] = local_params
+
+        if self.local_optimizer is None:
+            self.local_optimizer = self.optimizer_cls(
+                [local_group], **self.optimizer_kwargs
+            )
+        else:
+            self.local_optimizer.add_param_group(local_group)

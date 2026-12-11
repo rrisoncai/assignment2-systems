@@ -25,8 +25,8 @@ Handout: [cs336_spring2025_assignment2_systems.pdf](./cs336_spring2025_assignmen
 | 2.3.3 | [ddp_overlap_bucketed](#problem-ddp_overlap_bucketed-8-points) | 8 | 31 | ✅ done; 5 CPU test runs passed |
 | 2.3.3 | [ddp_bucketed_benchmarking](#problem-ddp_bucketed_benchmarking-3-points) | 3 | 31 | ✅ done; 2 GPU BF16 sweep and overhead model |
 | 2.4   | [communication_accounting](#problem-communication_accounting-10-points) | 10 | 32 | ✅ calculations done; batch and sharding assumptions stated |
-| 3     | [optimizer_state_sharding](#problem-optimizer_state_sharding-15-points) | 15 | 34 | Starter and adapter ready; implementation TODO |
-| 3     | [optimizer_state_sharding_accounting](#problem-optimizer_state_sharding_accounting-5-points) | 5 | 34 | TODO |
+| 3     | [optimizer_state_sharding](#problem-optimizer_state_sharding-15-points) | 15 | 34 | ✅ implemented; CPU tests and 2 GPU NCCL checks passed |
+| 3     | [optimizer_state_sharding_accounting](#problem-optimizer_state_sharding_accounting-5-points) | 5 | 34 | ✅ done; 2 GPU BF16 memory/timing comparison |
 
 Hardware used: NVIDIA GeForce RTX 4090 D (24 GB; up to 4 GPUs on one PCIe switch, no NVLink) unless noted; some local runs on an RTX 4080 (16 GB). Model sizes (Table 1), vocab 10,000, batch size 4:
 
@@ -903,7 +903,9 @@ Reproduce the numerical calculations with `python scripts/communication_accounti
 >
 > Deliverable: Implement `adapters.get_sharded_optimizer`; pass `uv run pytest tests/test_sharded_optimizer.py` (run ~5 times).
 
-**Answer:** [sharded_optimizer.py](cs336_systems/sharded_optimizer.py) contains the starter interface and implementation notes, and `get_sharded_optimizer` is connected to it. The optimizer logic remains to be implemented; collecting the two assignment tests is not a correctness pass.
+**Answer:** [ShardedOptimizer](cs336_systems/sharded_optimizer.py) assigns each parameter to the rank with the fewest assigned elements, keeps full parameter groups for gradient clearing, and constructs a local optimizer from only the owned parameters. Each step updates local parameters and broadcasts every parameter from its owner in a consistent order. Added groups preserve their hyperparameters and are forwarded to the local optimizer, including creating one on an initially empty rank; closures are also executed on empty ranks.
+
+The two CPU/Gloo assignment cases passed five consecutive runs (10 passes); after the empty-rank closure fix, both cases passed again. On 2026-12-11, additional two-GPU NCCL checks passed for dynamic groups, initially empty ranks, distinct group learning rates, momentum-state ownership, full-model gradient clearing, broadcasts, and closures under `torch.no_grad()`. The custom BF16 AdamW implementation also matched its unsharded reference exactly for five updates on small tensors on both GPUs. [GPU check output](results/sharded_optimizer/20261211-111127-remote-bf16/gpu-correctness.txt) and [reproducible check](results/sharded_optimizer/20261211-111127-remote-bf16/source/cs336_check_sharded_optimizer_gpu.py).
 
 ---
 
@@ -914,28 +916,60 @@ Reproduce the numerical calculations with `python scripts/communication_accounti
 >
 > Deliverable: 2-3 sentence response with peak memory results and a breakdown.
 
-| Setting | After init (GB) | Before opt step (GB) | After opt step (GB) |
-|---------|----------------:|---------------------:|--------------------:|
-| no sharding |  |  |  |
-| sharded |  |  |  |
+| Setting | After init peak (GB) | Before opt step peak (GB) | After opt step peak (GB) |
+|---------|---------------------:|--------------------------:|-------------------------:|
+| no sharding | 3.997 | 20.061 | 20.061 |
+| sharded | 3.997 | 16.077 | 16.077 |
 
-**Answer:**
+**Answer:** Sharding reduced the warmed-up peak by 3.983 GB (19.9%), matching the reduction in the larger rank's Adam moment storage while full parameters and gradients remained replicated. Rank 0 owns 1,002,395,200 parameters and rank 1 owns 995,840,000, so their BF16 moment tensors occupy 4.010 and 3.983 GB respectively, compared with 7.993 GB per rank without sharding. The total peak falls by less than half because sharding does not remove model weights, gradients, activation storage, or DDP buffers.
+
+All GB values use $10^9$ bytes and report the maximum over the two ranks. The main table uses PyTorch's `max_memory_allocated()`: initialization is measured after model/DDP/optimizer construction, and the other two values are running peaks since the start of a separate warmed-up profiling step. Peaks are reset once before that step, not between its before/after-optimizer checkpoints; the matching values mean the optimizer did not exceed the earlier peak. These metrics exclude allocations outside PyTorch's allocator, such as some NCCL/context memory; reserved-memory metrics are retained separately in the raw results.
+
+Adam allocates its moments lazily, so the first training step differs:
+
+| Setting | First-step before-opt peak (GB) | First-step after-opt peak (GB) |
+|---------|--------------------------------:|-------------------------------:|
+| no sharding | 12.067 | 16.184 |
+| sharded | 12.067 | 12.200 |
+
+For comparison, the following is **live allocation directly after the warmed-up optimizer step**, not a decomposition of the earlier peak:
+
+| Component (GB, maximum rank) | No sharding | Sharded |
+|-----------------------------|------------:|--------:|
+| BF16 parameters | 3.996 | 3.996 |
+| BF16 gradients | 3.996 | 3.996 |
+| BF16 Adam moments | 7.993 | 4.010 |
+| Other live allocation | 0.038 | 0.038 |
+| Total live allocation | 16.024 | 12.040 |
+
+This experiment uses the same BF16 custom AdamW as the earlier benchmarks, with BF16 moments and no FP32 master weights. It does not use the FP32 state accounting assumed in §2.4. Activations, concatenated gradient buckets, and temporary optimizer tensors contribute to the peak rather than remaining in the live-state table.
 
 ### (b)
 > Time per iteration with and without optimizer state sharding (1 node, 2 GPUs, XL).
 >
 > Deliverable: 2-3 sentence response with your timings.
 
-| Setting | Time / iter (ms) |
-|---------|-----------------:|
-| no sharding |  |
-| sharded |  |
+| Setting | Time / iter (ms) | Within-run standard deviation (ms) |
+|---------|-----------------:|-----------------------------------:|
+| no sharding | 780.235 | 1.297 |
+| sharded | 980.365 | 1.527 |
 
-**Answer:**
+**Answer:** Sharding increased measured step time by 200.130 ms (25.7%) in this comparison. Although each rank updates only about half the parameters, the implementation adds 435 parameter broadcasts after the local update while retaining full-gradient DDP all-reduces; that additional communication is a plausible contributor to the slowdown, but these end-to-end measurements do not isolate its cost. This is a single paired run on a shared server, not a repeated performance study.
+
+[benchmark_sharded_optimizer.py](cs336_systems/benchmark_sharded_optimizer.py) ran on 2026-12-11 with two RTX 4090 D GPUs (0 and 1), NCCL, the XL model, global batch 4, context 512, vocabulary 10,000, BF16 parameters/gradients/moments, custom AdamW defaults, and the same 100 MB `DDPBucketed` wrapper in both modes. The expandable allocator, `OMP_NUM_THREADS=1`, and `MKL_NUM_THREADS=1` match the earlier runs. Each fresh process run used five warmup updates, ten timed updates, and one separate warmed-up memory-profiling update. The first warmup also captured first-step memory; timed iterations contained no memory snapshots and ended with CUDA synchronization. Reported timing is the mean of the maximum rank duration per iteration, with population standard deviation over those ten maxima.
+
+Both runs exited successfully and GPUs 0 and 1 returned to 2 MiB allocated. Final recorded losses were finite and identical between modes for each rank, but the full XL parameter tensors were not compared and convergence was not assessed; the exact-match correctness check used small BF16 tensors. Run the modes separately:
+
+```bash
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 uv run python -m cs336_systems.benchmark_sharded_optimizer
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES=0,1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 uv run python -m cs336_systems.benchmark_sharded_optimizer --sharded
+```
+
+Artifacts: [per-rank timings and memory](results/sharded_optimizer/20261211-111127-remote-bf16/results.json), [memory CSV](results/sharded_optimizer/20261211-111127-remote-bf16/memory.csv), [summary in decimal GB](results/sharded_optimizer/20261211-111127-remote-bf16/summary.json), [environment, exact commands, and verified source hashes](results/sharded_optimizer/20261211-111127-remote-bf16/environment.json), and [benchmark snapshot](results/sharded_optimizer/20261211-111127-remote-bf16/source/cs336_systems/benchmark_sharded_optimizer.py). Raw output and before/after hardware snapshots are retained in the same directory.
 
 ### (c)
 > How does this approach differ from ZeRO stage 1 (ZeRO-DP P_os, Rajbhandari et al., 2020)?
 >
 > Deliverable: 2-3 sentence summary of differences, especially memory and communication volume.
 
-**Answer:**
+**Answer:** Like ZeRO stage 1, this wrapper partitions optimizer state and local parameter updates while retaining full model parameters and gradients on each rank; our BF16-only experiment differs from the paper's mixed-precision accounting, which also partitions FP32 master weights and moments. Our implementation keeps a complete DDP gradient all-reduce and then broadcasts every updated parameter separately, whereas the ZeRO communication schedule coordinates gradient reductions with parameter gathering to retain standard DP's overall communication volume, so our simplified wrapper introduces extra traffic and many additional calls. The paper's stage-1 model-state formula is $4P+12P/N$ bytes, while our BF16 parameters, gradients, and two BF16 moments ideally require $4P+4P/N$ bytes, excluding transient storage and whole-parameter shard imbalance. [Rajbhandari et al., §§3.1, 5.1 and 7](https://arxiv.org/pdf/1910.02054).
